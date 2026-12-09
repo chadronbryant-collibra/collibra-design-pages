@@ -1,6 +1,6 @@
 # Collibra design suite
 
-Version `1.7.0`. See the [changelog](CHANGELOG.md) for package changes.
+Version `1.8.0`. See the [changelog](CHANGELOG.md) for package changes.
 
 Use the suite for Collibra design, guides, decks and writing. Relevant skills
 apply without being named. The source review check refreshes brand guidance

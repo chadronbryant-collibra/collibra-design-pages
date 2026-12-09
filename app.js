@@ -362,7 +362,7 @@ function renderHome() {
     nav.append(link(t.name, `#examples/${t.id}`));
   });
   const skills = [
-    ["org-charts", "Map the organization", "Build current and planned org charts with readable layouts and attached lines.", "Build an editable org chart from my approved roster. Recommend a layout and show planned roles."],
+    ["orgchart", "Map the organization", "Use the separate orgchart plugin to build current and planned org charts with readable layouts and attached lines.", "Build an editable org chart from my approved roster. Recommend a layout and show planned roles."],
     ["sop", "Write a useful procedure", "Build a guide from your source or a few process questions.", "Help me draft an internal SOP. Preserve its conditions and keep questions in the chat."],
     ["design", "Find the right guidance", "Choose the smallest useful set of design rules for your task.", "Which guidance should I use for a team onboarding guide?"],
     ["create", "Make a first version", "Build an Artifact, an outline, or a structure you can adjust.", "Make a dashboard from this example data. Label its limits."],
@@ -370,7 +370,7 @@ function renderHome() {
     ["simplify", "Explain it plainly", "Reduce technical complexity without losing important detail.", "Explain this process for a nontechnical reader. Keep the caveats."],
     ["review", "Check before sharing", "Get ranked, evidence-backed findings. No silent edits.", "Review this deck outline for clarity, brand, and accessibility."],
   ];
-  skills.forEach(([id, title, description, example]) => { const card = node("article", "skill-card"); card.append(node("code", null, `collibra-${id}`), node("h3", null, title), node("p", null, description), node("p", "caption", `Try: “${example}”`)); $("#skill-cards").append(card); });
+  skills.forEach(([id, title, description, example]) => { const card = node("article", "skill-card"); card.append(node("code", null, id === "orgchart" ? id : `collibra-${id}`), node("h3", null, title), node("p", null, description), node("p", "caption", `Try: “${example}”`)); $("#skill-cards").append(card); });
 }
 
 function sampleFacts(audience) {
