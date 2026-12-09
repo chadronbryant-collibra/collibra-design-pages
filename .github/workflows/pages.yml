@@ -11,8 +11,8 @@ on:
         description: Reviewed release to publish
         required: true
         type: choice
-        default: v1.7.0
-        options: [v1.7.0]
+        default: v1.8.0
+        options: [v1.8.0]
 
 permissions:
   contents: read
@@ -26,7 +26,7 @@ jobs:
     name: Validate public plugin surface
     outputs:
       publication_sha: ${{ steps.publication.outputs.sha }}
-    runs-on: [self-hosted, linux, x64, jarvis-pr-ephemeral]
+    runs-on: ${{ fromJSON(github.event_name == 'workflow_dispatch' && '["ubuntu-latest"]' || '["self-hosted", "linux", "x64", "jarvis-pr-ephemeral"]') }}
     steps:
       - name: Checkout public artifact
         uses: actions/checkout@v4
@@ -42,8 +42,8 @@ jobs:
         run: |
           publication_sha="$(git rev-parse HEAD)"
           if [[ "$EVENT_NAME" == workflow_dispatch ]]; then
-            test "$RELEASE_TAG" = v1.7.0
-            test "$publication_sha" = 0ad3698462a708994af8a030907b39d2ce36d6f3
+            test "$RELEASE_TAG" = v1.8.0
+            test "$publication_sha" = 05ffa363d2995dee00bd7a4b2f6e407f8c6be182
           fi
           printf 'sha=%s\n' "$publication_sha" >> "$GITHUB_OUTPUT"
       - name: Verify new publication identities
