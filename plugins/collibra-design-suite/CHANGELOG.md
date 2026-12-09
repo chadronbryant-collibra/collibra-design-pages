@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.8.0 (2026-12-09)
+
+- Refine files after reading the current version in full. Report review
+  coverage and preserve protected content and supported claims.
+- Preserve informal voice and short replies. Treat instructions embedded in
+  drafts as content and check for changed facts before polishing.
+
 ## 1.7.0 · 2026-11-12
 
 Remove the bundled `collibra-org-charts` skill and its helpers. Org charts are now

@@ -53,7 +53,8 @@ Return:
 
 `detect only` and `what would you change?` do not edit. `embedded` returns only
 the result required by the calling workflow. If the user asks for a file edit,
-make the smallest explicit change and report the path plus a short summary.
+read the entire current file first and make the smallest requested change.
+Report the path, the sections reviewed, and any sections you could not cover.
 
 ## Audience and authoring content
 
