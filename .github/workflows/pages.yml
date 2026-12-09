@@ -33,7 +33,7 @@ jobs:
         with:
           fetch-depth: 0
           # Scan authored commits, not GitHub's temporary merge identity.
-          ref: ${{ github.event_name == 'workflow_dispatch' && inputs.release_tag || github.event.pull_request.head.sha || github.sha }}
+          ref: ${{ github.event_name == 'workflow_dispatch' && format('refs/tags/atlas-{0}', inputs.release_tag) || github.event.pull_request.head.sha || github.sha }}
       - name: Bind the reviewed publication commit
         id: publication
         env:
@@ -43,7 +43,10 @@ jobs:
           publication_sha="$(git rev-parse HEAD)"
           if [[ "$EVENT_NAME" == workflow_dispatch ]]; then
             test "$RELEASE_TAG" = v1.8.0
-            test "$publication_sha" = 05ffa363d2995dee00bd7a4b2f6e407f8c6be182
+            test "$publication_sha" = 9d41b2ab89bc69c6bc07970152f46aacce8e2101
+            release_commit="$(git rev-parse "refs/tags/$RELEASE_TAG^{commit}")"
+            test "$release_commit" = 05ffa363d2995dee00bd7a4b2f6e407f8c6be182
+            test "$(git rev-parse "$publication_sha^{tree}")" = "$(git rev-parse "$release_commit^{tree}")"
           fi
           printf 'sha=%s\n' "$publication_sha" >> "$GITHUB_OUTPUT"
       - name: Verify new publication identities
