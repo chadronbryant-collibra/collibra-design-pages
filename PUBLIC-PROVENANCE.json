@@ -1,6 +1,6 @@
 {
   "$schema": "collibra-design/public-candidate-provenance/v1",
-  "sourceCommit": "e556ad1d10e0286b1658a7fe944f6427d75eb0ac",
+  "sourceCommit": "b24310baaa68c1f5d581cbbcae722464714f850c",
   "sanitizerVersion": "1.0.0",
   "contractVersion": "1.9.0",
   "allowlistVersion": "1.0.5",
@@ -575,7 +575,7 @@
     },
     {
       "path": "tests/test_package_plugin.py",
-      "sha256": "d19ebc79498ac2c9241e2f41079e482a63430ee2d799b5898a125cbd0841516e",
+      "sha256": "0c941fe1fdad5a5014892e59a52c76f853047e0ad9ec27ae69a84b2f70508a6f",
       "sourceId": "repository-controls"
     },
     {

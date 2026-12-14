@@ -43,7 +43,8 @@ class PublicPackageTests(unittest.TestCase):
                          package_plugin.package_sop(self.plugin, second))
         with zipfile.ZipFile(first) as archive:
             self.assertEqual(set(archive.namelist()),
-                             {"collibra-sop/SKILL.md", "collibra-sop/LICENSE.txt"})
+                             {"collibra-sop/SKILL.md", "collibra-sop/LICENSE.txt",
+                              "collibra-sop/references/details.md"})
             raw = archive.read("collibra-sop/SKILL.md")
             self.assertEqual(raw, (self.plugin / "skills/collibra-sop/SKILL.md").read_bytes())
             self.assertNotIn(b"../../", raw)
