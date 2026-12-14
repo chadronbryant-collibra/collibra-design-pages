@@ -12,6 +12,11 @@ the Claude plugin to help you create and adjust your own work.
 
 [Open Design Studio](https://chadronbryant-collibra.github.io/collibra-design-pages/#studio/compose)
 to arrange blocks, try a theme and preview your page at different widths.
+[Browse the library](https://chadronbryant-collibra.github.io/collibra-design-pages/#studio/library)
+for starter pages and reusable blocks. Save your own layouts and export a collection
+to use them again. [Compare themes](https://chadronbryant-collibra.github.io/collibra-design-pages/#studio/compare)
+shows the same layout in two styles. Edit any block to add optional motion.
+
 Use **Export → Project JSON** to keep an editable copy or **Page HTML** to
 open your layout offline. The browser clears your edits on reload.
 

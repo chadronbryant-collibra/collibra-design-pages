@@ -9,6 +9,7 @@ const catalog = {
   steps: ["Steps", "How to get started", "Choose a theme\nArrange the blocks\nExport your page", "wide"]
 };
 const maxBlocks = 24;
+const motions = { fade: "Fade in", rise: "Rise", slide: "Slide in" };
 function newBlock(kind) {
   const [, heading, content, span] = catalog[kind];
   return { kind, heading, content, span };
@@ -20,11 +21,16 @@ export function parseLayout(blocks) {
   const validText = (text, limit) => typeof text === "string" && text.trim() && text.length <= limit && !text.includes("\0");
   if (!Array.isArray(blocks) || !blocks.length || blocks.length > maxBlocks) throw new Error("Use 1 to 24 blocks.");
   return blocks.map(b => {
-    if (!b || Object.keys(b).length !== 4 || typeof b.kind !== "string" || !Object.hasOwn(catalog, b.kind) ||
+    const hasMotion = b && Object.hasOwn(b, "motion");
+    if (!b || Object.keys(b).length !== (hasMotion ? 5 : 4) ||
+        (hasMotion && (typeof b.motion !== "string" || !Object.hasOwn(motions, b.motion))) ||
+        typeof b.kind !== "string" || !Object.hasOwn(catalog, b.kind) ||
         !validText(b.heading, 100) || !validText(b.content, 600) || !["half", "wide"].includes(b.span)) {
-      throw new Error("Check the block type, heading, content and width.");
+      throw new Error("Check the block type, heading, content, width and motion.");
     }
-    return { kind: b.kind, heading: b.heading, content: b.content, span: b.span };
+    const block = { kind: b.kind, heading: b.heading, content: b.content, span: b.span };
+    if (hasMotion) block.motion = b.motion;
+    return block;
   });
 }
 
@@ -118,6 +124,14 @@ const pageCSS = [
   ".ds-intro p{max-width:48ch}",
   ".ds-note-block{background:var(--ds-tint)}",
   ".ds-metric p{color:var(--ds-link);font-size:2em;font-weight:700;line-height:1.1;margin-top:.35em}",
+  "@media screen and (prefers-reduced-motion:no-preference){",
+  "@keyframes ds-fade{from{opacity:0}}",
+  "@keyframes ds-rise{from{opacity:0;transform:translateY(8px)}}",
+  "@keyframes ds-slide{from{opacity:0;transform:translateX(-8px)}}",
+  ".ds-unit[data-motion=fade]{animation:ds-fade 160ms ease-out}",
+  ".ds-unit[data-motion=rise]{animation:ds-rise 220ms ease-out}",
+  ".ds-unit[data-motion=slide]{animation:ds-slide 220ms ease-out}",
+  "}",
   "@container(max-width:36rem){.ds-page{grid-template-columns:minmax(0,1fr);padding:3cqw}.ds-body{padding:1em}}"
 ].join("\n");
 
@@ -149,11 +163,24 @@ export function initComposer(get, make, read, change) {
   document.head.append(style);
   let editing = -1, dragging = -1, clean = false;
   for (const [kind, [name]] of Object.entries(catalog)) picker.add(new Option(name, kind));
+  const motionLabel = make("label", "Entrance motion");
+  const motion = make("select");
+  motion.id = "ds-motion";
+  motion.add(new Option("None", ""));
+  for (const [value, label] of Object.entries(motions)) motion.add(new Option(label, value));
+  motionLabel.append(motion);
+  get("span").closest("label").after(motionLabel);
+  const replay = make("button", "Replay motion");
+  replay.id = "ds-replay";
+  replay.hidden = true;
+  get("preview").after(replay);
+  const motionAllowed = matchMedia("(prefers-reduced-motion: no-preference)");
   function edit(index) {
     editing = index;
     const block = read()[index];
     get("edit-title").textContent = "Edit " + catalog[block.kind][0].toLowerCase();
     for (const key of ["heading", "content", "span"]) get(key).value = block[key];
+    motion.value = block.motion ?? "";
     get("hint").textContent = ["steps","tasks"].includes(block.kind) ? "Use one line per item." : "";
     dialog.showModal();
     get("heading").select();
@@ -165,6 +192,8 @@ export function initComposer(get, make, read, change) {
     const heading = get("heading").value.trim(), content = get("content").value.trim();
     if (!heading || !content) { get("hint").textContent = "Enter both a heading and content."; return; }
     blocks[editing] = { ...blocks[editing], heading, content, span: get("span").value };
+    if (motion.value) blocks[editing].motion = motion.value;
+    else delete blocks[editing].motion;
     dialog.close();
     apply(blocks, editing);
   };
@@ -223,7 +252,7 @@ export function initComposer(get, make, read, change) {
       button("Edit", "Edit", () => edit(index));
       button("↑", "Move up", () => move(index,index-1), index === 0);
       button("↓", "Move down", () => move(index,index+1), index === read().length - 1);
-      button("Copy", "Duplicate", () => {
+      button("Duplicate", "Duplicate", () => {
         const blocks = read().slice();
         blocks.splice(index + 1, 0, { ...block });
         apply(blocks, index + 1);
@@ -234,20 +263,54 @@ export function initComposer(get, make, read, change) {
     el.append(content);
     return el;
   }
+  function markMotion(grid) {
+    read().forEach((block, i) => {
+      if (block.motion) grid.children[i].dataset.motion = block.motion;
+    });
+  }
+  function updateReplay() {
+    replay.hidden = !clean || page.hidden || !motionAllowed.matches || !read().some(b => b.motion);
+    if (replay.hidden) clearMotion();
+  }
+  function clearMotion() {
+    for (const el of page.querySelectorAll("[data-motion]")) delete el.dataset.motion;
+  }
+  motionAllowed.addEventListener("change", updateReplay);
+  replay.onclick = () => {
+    if (replay.hidden) return;
+    clearMotion();
+    // Restart the CSS animations without rebuilding checkboxes and disclosures.
+    void page.offsetWidth;
+    markMotion(page);
+  };
   function render() {
     get("add").disabled = read().length >= maxBlocks;
     get("library").hidden = clean || page.hidden;
     get("preview").textContent = clean ? "Edit page" : "Preview page";
     get("preview").setAttribute("aria-pressed", String(clean));
     page.replaceChildren(...read().map((b,i) => unit(b,i,!clean)));
+    updateReplay();
   }
-  get("preview").onclick = () => { clean = !clean; render(); };
-  function html(css) {
-    const main = make("main");
-    main.className = "design-theme";
+  function editMode() {
+    clean = false;
+    render();
+  }
+  get("preview").onclick = () => {
+    clean = !clean;
+    render();
+    if (!replay.hidden) markMotion(page);
+  };
+  function layoutElement() {
     const grid = make("div");
     grid.className = "ds-page";
     grid.append(...read().map((b,i) => unit(b,i,false)));
+    return grid;
+  }
+  function html(css) {
+    const main = make("main");
+    main.className = "design-theme";
+    const grid = layoutElement();
+    markMotion(grid);
     main.append(grid);
     const head = make("head");
     const meta = make("meta");
@@ -259,7 +322,475 @@ export function initComposer(get, make, read, change) {
       make("style", css + "\nbody{margin:0}.design-theme{container-type:inline-size;min-height:100vh}\n" + pageCSS));
     return '<!doctype html>\n<html lang="en">' + head.outerHTML + "<body>" + main.outerHTML + "</body></html>";
   }
-  return { render, html };
+  return { render, html, layoutElement, editMode };
+}
+
+// Collections carry page data only. Links and visual treatments belong to the Studio.
+const libraryLimit = 256 * 1024;
+function checkLibrarySize(bytes) {
+  if (bytes > libraryLimit) throw new Error("Keep the whole collection at or below 256 KiB.");
+}
+function encodeLibrary(items) {
+  const text = JSON.stringify({ library: 1, items });
+  checkLibrarySize(new TextEncoder().encode(text).length);
+  return text;
+}
+export function parseLibrary(text, existing, parseLayout, rejectDuplicateJsonKeys) {
+  checkLibrarySize(new TextEncoder().encode(text).length);
+  let data;
+  try {
+    rejectDuplicateJsonKeys(text);
+    data = JSON.parse(text);
+  } catch {
+    throw new Error("Use valid collection JSON with no duplicate fields.");
+  }
+  if (data?.library !== 1 || Object.keys(data).length !== 2 || !Array.isArray(data.items)) {
+    throw new Error("Choose a Studio collection JSON file.");
+  }
+  if (!data.items.length || existing.length + data.items.length > 12) {
+    throw new Error("Use 1 to 12 layouts in total.");
+  }
+  const names = new Set();
+  const merged = [...existing, ...data.items].map(item => {
+    const name = typeof item?.name === "string" ? item.name.trim() : "";
+    if (!name || name.length > 60 || /[\u0000-\u001f\u007f]/.test(name) || Object.keys(item).length !== 2) {
+      throw new Error("Each layout needs only a name of up to 60 characters and its blocks.");
+    }
+    const key = name.normalize("NFKC").toLowerCase();
+    if (names.has(key)) throw new Error("Give every saved layout a different name.");
+    names.add(key);
+    return { name, blocks: parseLayout(item.blocks) };
+  });
+  // An accepted collection must also fit a round trip through Export.
+  encodeLibrary(merged);
+  return merged;
+}
+
+export function libraryCatalog() {
+  const block = (kind, heading, content, span = "wide") => ({ kind, heading, content, span });
+  const entries = [
+    ["Banner", block("intro", "A new workspace", "Find tools, schedules and guidance for your first week.")],
+    ["Metric", block("metric", "Projects shipped", "24", "half")],
+    ["Callout", block("note", "Bring a draft", "Pick one part of the page to review in detail.", "half")],
+    ["Text", block("text", "About this project", "We are testing a simpler way for readers to find the right guide.")],
+    ["Checklist", block("tasks", "Ready to share", "Review the copy\nCheck the links\nTest on mobile", "half")],
+    ["Disclosure", block("faq", "Can I change my answer?", "Reopen your response and choose Edit.", "half")],
+    ["Steps", block("steps", "Request a review", "Choose a reviewer\nShare your draft\nAgree on a deadline")]
+  ];
+  const starters = [
+    ["Project kickoff", "Set a goal, assign work and plan a first review.", [
+      block("intro", "Make search easier", "Help first-time visitors find a guide in under a minute."),
+      block("tasks", "Before we meet", "Choose a common question\nTry a search\nRecord where you got stuck", "half"),
+      block("note", "First review", "On Friday, bring a sketch of the new results page.", "half"),
+      block("steps", "Plan for the week", "Compare the search paths\nSketch a new layout\nTry it with a reader")
+    ]],
+    ["Progress report", "Pair key figures with a decision and supporting detail.", [
+      block("text", "Pilot update", "The new guide now covers most of the questions from our first workshop."),
+      block("metric", "Questions covered", "18 of 24", "half"),
+      block("metric", "Readers interviewed", "12", "half"),
+      block("note", "Decision needed", "Choose the next six topics before we publish the guide."),
+      block("faq", "How did we count questions?", "Each distinct task counts once, regardless of wording.")
+    ]],
+    ["Quick start", "Guide new readers through a task and common questions.", [
+      block("intro", "Host a workshop", "Prepare a focused session in three steps."),
+      block("steps", "Plan the hour", "Write the question\nSend the agenda\nReserve time to decide"),
+      block("faq", "Who should join?", "Invite the people who will make and carry out the decision.", "half"),
+      block("faq", "What should I send?", "Share the decision, owner and next deadline.", "half")
+    ]]
+  ];
+  // Reviewed revisions and evaluation notes in docs/research/studio-ports-2026-12-14.md.
+  const sources = [
+    ["Radix Themes", "Theme scope", "Each preview gets its own set of colors, type and spacing. Compare two treatments on the same page before applying either one.", "https://www.radix-ui.com/themes/docs/theme/overview"],
+    ["Motion", "Reduced motion", "Keep movement optional. Studio leaves blocks still while editing and disables entrance effects when readers request reduced motion.", "https://motion.dev/docs/react-accessibility"],
+    ["Storybook", "Live controls", "Try one change at a time on the same content. The editor exposes typed settings for color, size, spacing and corners.", "https://storybook.js.org/docs/essentials/controls"],
+    ["Carbon", "Inline feedback", "Keep error messages next to the affected example. Switch the dashboard to Error to try the recovery action.", "https://carbondesignsystem.com/components/notification/usage/"],
+    ["GOV.UK", "Status tags", "A plain text badge describes a project’s state. Use the dashboard filter to change the list.", "https://design-system.service.gov.uk/components/tag/"],
+    ["GrapesJS", "Block catalog", "A block combines content and metadata. Studio stores editable text and width, leaving markup out of project files.", "https://github.com/GrapesJS/grapesjs/blob/b2c8cadfd87d22e06a51f62493dc7e68a0707db6/packages/core/src/block_manager/model/Block.ts"],
+    ["Puck", "Component fields", "A shared definition connects fields to presentation. Studio validates the data and uses one renderer for preview and export.", "https://github.com/puckeditor/puck/blob/066b7df681bbea2cd250187e19914144bccc3a38/README.md"],
+    ["dnd kit", "Reordering", "Separating input from sorting lets drag handles and move buttons share the same operation. Studio keeps blocks in a flat grid.", "https://github.com/clauderic/dnd-kit/blob/083419fabb0f5933d8029289561c35c9b0a487b8/README.md"],
+    ["shadcn/ui", "Color roles", "Primary and foreground colors work as a pair. The CSS importer suggests separate action and label roles for review.", "https://github.com/shadcn-ui/ui/blob/c666d3cf934de461faf5ebfb24717cf06ab3bbd5/apps/v4/content/docs/%28root%29/theming.mdx"],
+    ["Tailwind CSS", "OKLCH colors", "Numeric OKLCH values extend the palette beyond hex. Studio converts supported colors to sRGB locally. Some colors may shift.", "https://github.com/tailwindlabs/tailwindcss/blob/4a74dde2ee972de7f58548ac6f8b626ffc19f002/packages/tailwindcss/theme.css"],
+    ["Penpot", "Design tokens", "Role assignments keep visual decisions separate from layout. Studio reuses your theme when switching pages. Penpot files are unsupported.", "https://help.penpot.app/user-guide/design-systems/design-tokens/"],
+    ["WAI disclosure", "Optional detail", "A summary controls visibility. Native disclosure blocks keep working in a standalone HTML export without scripts.", "https://www.w3.org/WAI/ARIA/apg/patterns/disclosure/"]
+  ];
+  return [
+    ...starters.map(([name, description, blocks]) => ({ type: "layout", name, description, blocks })),
+    ...entries.map(([name, entry]) => ({ type: "block", name, description: entry.heading, blocks: [entry] })),
+    ...sources.map(([name, topic, description, href]) => ({ type: "source", name, topic, description, href }))
+  ];
+}
+
+const libraryStyles = `
+#ds-library-dialog { width:min(94vw,62rem); height:min(92dvh,50rem); padding:0; border:0; border-radius:1rem; background:var(--pale); color:var(--navy); overflow:auto; }
+#ds-library-dialog::backdrop { background:color-mix(in srgb,var(--navy) 55%,transparent); }
+#ds-library-dialog .lib-top { background:var(--white); padding:1rem 1.4rem; border-bottom:1px solid var(--cloud); }
+#ds-library-dialog .lib-row { display:flex; align-items:center; gap:.6rem; flex-wrap:wrap; }
+#ds-library-dialog h2 { margin:0 auto 0 0; font-size:1.5rem; }
+#ds-library-dialog p { margin:0; }
+#ds-library-dialog .lib-row + p { margin:.35rem 0 .7rem; }
+#ds-library-dialog :is(input,select,button) { margin:0; min-height:2.65rem; }
+#ds-library-dialog input { flex:1 1 15rem; }
+#ds-library-dialog details { padding:.75rem 0 0; margin-top:.8rem; }
+#ds-library-dialog details p { margin:.4rem 0; }
+#ds-library-dialog details .lib-row + .lib-row { margin-top:.5rem; }
+#ds-lib-status { padding:.65rem 1.4rem 0; font-weight:550; overflow-wrap:anywhere; }
+#ds-lib-results { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,16rem),1fr)); gap:1rem; padding:.8rem 1.4rem 1.4rem; }
+#ds-lib-results article { min-width:0; display:flex; flex-direction:column; gap:.55rem; border-radius:.8rem; background:var(--white); border:1px solid var(--cloud); padding:1rem; overflow-wrap:anywhere; }
+#ds-lib-results h3 { margin:0; font-size:1.2rem; }
+#ds-lib-results small { font-weight:650; color:var(--forest); }
+#ds-lib-results article .lib-row, #ds-lib-results a { margin-top:auto; }
+#ds-lib-results a { font-weight:600; }
+#ds-lib-results .lib-mini { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:.3rem; padding:.65rem; background:var(--ds-canvas); height:8rem; border-radius:.5rem; overflow:hidden; }
+#ds-lib-results .lib-mini span { background:var(--ds-paper); color:var(--ds-ink); border:1px solid color-mix(in srgb,currentColor 15%,transparent); border-radius:min(.4rem,var(--ds-radius)); display:flex; flex-direction:column; justify-content:center; padding:.2rem .6rem; gap:.25rem; }
+#ds-lib-results .lib-mini span::before, #ds-lib-results .lib-mini span::after { content:""; width:45%; height:.28rem; border-radius:.25rem; background:currentColor; }
+#ds-lib-results .lib-mini span::after { width:80%; height:.18rem; opacity:.48; }
+#ds-lib-results .lib-mini .wide { grid-column:1/-1; }
+#ds-lib-results .lib-mini .intro { background:var(--ds-action); color:var(--ds-label); }
+#ds-lib-results .lib-mini .note { background:var(--ds-tint); border-inline-start:.25rem solid var(--ds-link); }
+#ds-lib-results .lib-mini .metric::after { height:.7rem; width:28%; background:var(--ds-link); opacity:1; }
+#ds-lib-results .lib-mini :is(.tasks,.steps)::after { box-shadow:0 .32rem currentColor; border-inline-start:.32rem solid var(--ds-link); }
+#ds-lib-results .lib-mini .faq { color:var(--ds-link); flex-direction:row; justify-content:space-between; align-items:center; }
+#ds-lib-results .lib-mini .faq::after { width:.4rem; height:.4rem; border:solid currentColor; border-width:0 .12rem .12rem 0; border-radius:0; background:transparent; transform:rotate(45deg); opacity:1; }
+@media(max-width:36rem) {
+  #ds-library-dialog .lib-top, #ds-lib-results { padding:.9rem; }
+  #ds-lib-status { padding-inline:.9rem; }
+  #ds-library-dialog h2 { font-size:1.18rem; }
+  #ds-library-dialog input { flex-basis:100%; }
+}
+`;
+
+export function initLibrary({root, get, make, readBlocks, applyBlocks, parseLayout, rejectDuplicateJsonKeys}) {
+  const dialog = make("dialog");
+  dialog.id = "ds-library-dialog";
+  dialog.setAttribute("aria-labelledby", "ds-lib-title");
+  dialog.setAttribute("aria-describedby", "ds-lib-help");
+  document.head.append(make("style", libraryStyles));
+  root.append(dialog);
+  const field = (tag, id, text = "") => {
+    const el = make(tag, text);
+    el.id = "ds-lib-" + id;
+    return el;
+  };
+  const row = (...children) => {
+    const el = make("div");
+    el.className = "lib-row";
+    el.append(...children);
+    return el;
+  };
+  const input = (type, id, label) => {
+    const el = field("input", id);
+    el.type = type;
+    el.setAttribute("aria-label", label);
+    if (type !== "file") el.placeholder = label;
+    return el;
+  };
+  const top = make("div"), close = make("button", "Close");
+  top.className = "lib-top";
+  close.onclick = () => dialog.close();
+  const search = input("search", "search", "Search layouts, blocks and sources");
+  search.placeholder = "Search the library";
+  search.autofocus = true;
+  const type = field("select", "type"), clear = make("button", "Clear filters");
+  type.setAttribute("aria-label", "Library category");
+  const labels = { all: "All items", layout: "Starter layouts", block: "Blocks", saved: "My layouts", source: "Design sources" };
+  for (const [value, label] of Object.entries(labels)) type.add(new Option(label, value));
+  const tools = make("details"), name = input("text", "name", "Layout name");
+  name.maxLength = 60;
+  const save = field("button", "save", "Save current layout");
+  const file = input("file", "file", "Import collection JSON");
+  file.accept = ".json,application/json";
+  const download = field("button", "export", "Export collection");
+  const upload = make("label", "Import JSON");
+  upload.htmlFor = file.id;
+  tools.append(make("summary", "Save, import or export my layouts"),
+    make("p", "Save up to 12 layouts in this tab. Export before reloading to keep the text and blocks. Imports add layouts without changing your page. Maximum 256 KiB."),
+    row(name, save), row(upload, file, download));
+  top.append(row(field("h2", "title", "Design library"), close),
+    field("p", "help", "Insert adds blocks at the end. Use layout replaces your page and keeps your theme. Undo restores the previous page."),
+    row(search, type, clear), tools);
+  const status = field("p", "status"), results = field("div", "results");
+  status.setAttribute("role", "status");
+  dialog.append(top, status, results);
+
+  const catalog = libraryCatalog();
+  let saved = [];
+  function use(item, insert) {
+    const blocks = insert ? [...readBlocks(), ...item.blocks] : item.blocks;
+    applyBlocks(parseLayout(blocks));
+    dialog.close();
+    get("page-status").textContent = item.name + (insert ? " inserted." : " applied.");
+  }
+  function card(item, index) {
+    const el = make("article"), heading = field("h3", "entry-" + index, item.name);
+    el.setAttribute("aria-labelledby", heading.id);
+    if (item.type === "source") {
+      const link = make("a", "Review " + item.name + " ↗");
+      link.href = item.href;
+      link.target = "_blank";
+      link.rel = "noopener noreferrer";
+      el.append(make("small", item.topic), heading, make("p", item.description), link);
+      return el;
+    }
+    const preview = make("div"), count = item.blocks.length;
+    preview.className = "lib-mini";
+    preview.setAttribute("aria-hidden", "true");
+    for (const block of item.blocks.slice(0, 6)) {
+      const shape = make("span");
+      shape.className = block.kind + " " + (count === 1 ? "wide" : block.span);
+      preview.append(shape);
+    }
+    const insert = make("button", "Insert");
+    insert.onclick = () => use(item, true);
+    insert.disabled = readBlocks().length + count > 24;
+    const actions = row();
+    if (item.type !== "block") {
+      const replace = make("button", "Use layout");
+      replace.className = "ds-primary";
+      replace.onclick = () => use(item, false);
+      actions.append(replace);
+    }
+    actions.append(insert);
+    if (item.type === "saved") {
+      const remove = make("button", "Remove");
+      remove.onclick = () => {
+        saved = saved.filter(entry => entry.name !== item.name);
+        render();
+        search.focus();
+      };
+      actions.append(remove);
+    }
+    const caption = item.type === "block" ? (item.blocks[0].span === "half" ? "Half width" : "Full width") :
+      (item.type === "saved" ? "Saved" : "Starter") + " / " + count + (count === 1 ? " block" : " blocks");
+    el.append(preview, make("small", caption), heading, make("p", item.description), actions);
+    if (insert.disabled) el.append(make("small", "Insert would exceed 24 blocks."));
+    return el;
+  }
+  function render(message = "") {
+    download.disabled = !saved.length;
+    const query = search.value.trim().toLowerCase();
+    const items = [...saved.map(entry => ({ ...entry, type: "saved", description: entry.blocks[0].heading })), ...catalog];
+    const matches = items.filter(item => {
+      if (type.value !== "all" && item.type !== type.value) return false;
+      const fields = [item.name, item.description, item.topic, labels[item.type]];
+      for (const block of item.blocks || []) fields.push(block.kind, block.heading, block.content);
+      return fields.some(value => value?.toLowerCase().includes(query));
+    });
+    results.replaceChildren(...matches.map(card));
+    status.textContent = message + (matches.length ? matches.length + (matches.length === 1 ? " item" : " items") :
+      type.value === "saved" && !saved.length ? "Save your current layout or import a collection to get started." :
+      "No matches. Try a different word or clear the filters.");
+  }
+  function add(text) {
+    saved = parseLibrary(text, saved, parseLayout, rejectDuplicateJsonKeys);
+    type.value = "saved";
+    search.value = "";
+    render("Collection updated. ");
+  }
+  save.onclick = () => {
+    try {
+      add(encodeLibrary([{ name: name.value, blocks: readBlocks() }]));
+      name.value = "";
+    } catch (error) { status.textContent = error.message; }
+  };
+  file.onchange = async () => {
+    const selected = file.files[0];
+    if (!selected) return;
+    file.disabled = true;
+    try {
+      checkLibrarySize(selected.size);
+      const bytes = await selected.arrayBuffer();
+      add(new TextDecoder("utf-8", { fatal:true }).decode(bytes));
+    } catch (error) {
+      status.textContent = error instanceof TypeError || error instanceof DOMException ?
+        "Choose a readable UTF-8 JSON file." : error.message;
+    } finally {
+      file.value = "";
+      file.disabled = false;
+    }
+  };
+  download.onclick = () => {
+    const link = make("a");
+    link.download = "studio-collection.json";
+    link.href = URL.createObjectURL(new Blob([encodeLibrary(saved)], {type:"application/json"}));
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+  };
+  clear.onclick = () => {
+    type.value = "all";
+    search.value = "";
+    render();
+    search.focus();
+  };
+  search.oninput = type.onchange = () => render();
+  function open() {
+    for (const role of ["canvas","paper","ink","action","label","tint","link","radius"]) {
+      const property = "--ds-" + role;
+      dialog.style.setProperty(property, get("frame").style.getPropertyValue(property));
+    }
+    render();
+    dialog.showModal();
+    dialog.scrollTop = 0;
+  }
+  return { open };
+}
+
+// Keep the controls on atlas colors even when a custom theme has unreadable text.
+const comparisonCSS = `
+#ds-compare-dialog {
+  width: min(96vw, 96rem); max-width: 100%; max-height: 94dvh; padding: 0;
+  border: none; border-radius: .85rem; color: var(--navy); background: var(--white);
+  --compare-gap: clamp(.75rem, 1.5vw, 1.4rem);
+}
+#ds-compare-dialog[open] { display: grid; grid-template-rows: auto minmax(0,1fr) }
+#ds-compare-dialog::backdrop { background: color-mix(in srgb, var(--navy) 55%, transparent) }
+.ds-compare-bar {
+  display: flex; align-items: center; flex-wrap: wrap; gap: .65rem;
+  padding: var(--compare-gap); border-bottom: 1px solid var(--cloud);
+}
+#ds-compare-title { margin: 0 auto 0 0; font-size: 1.3rem }
+.ds-compare-grid {
+  display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); overflow: auto;
+  overscroll-behavior: contain; gap: var(--compare-gap); padding: var(--compare-gap);
+}
+.ds-compare-grid:focus-visible { outline: 2px solid var(--forest); outline-offset: -2px }
+.ds-compare-current, .ds-compare-candidate {
+  display: grid; grid-row: span 2; grid-template-rows: subgrid; row-gap: .75rem;
+}
+.ds-compare-meta h3 { margin: 0; font-size: 1rem; letter-spacing: normal }
+.ds-compare-palette { display: flex; margin: .6rem 0; border-radius: .35rem; overflow: hidden }
+.ds-compare-palette span { flex: 1; height: 1.5rem; box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--navy) 12%, transparent) }
+.ds-compare-meta details { border: 0; padding: 0; font-size: .84rem; font-variant-numeric: tabular-nums }
+.ds-compare-meta summary { padding-block: .25rem }
+.ds-compare-meta details div { display: flex; justify-content: space-between; gap: .4rem; margin-top: .3rem }
+.ds-compare-meta strong { white-space: nowrap; color: var(--forest) }
+.ds-compare-meta .ds-low { color: var(--navy); text-decoration: underline }
+.ds-compare-frame {
+  container-type: inline-size; background: var(--ds-canvas); color: var(--ds-ink);
+  font: var(--ds-size)/1.45 var(--ds-font); border-radius: var(--ds-radius);
+}
+.ds-compare-switch { display: none }
+@media(max-width: 46rem) {
+  .ds-compare-bar { display: grid; grid-template-columns: minmax(0,1fr) auto }
+  #ds-compare-close { grid-row: 1; grid-column: 2 }
+  #studio #ds-compare-apply { padding-inline: .65rem }
+  .ds-compare-switch { display: flex; gap: .35rem; grid-column: 1/-1 }
+  .ds-compare-switch button { flex: 1 }
+  #studio .ds-compare-switch button[aria-pressed=true] { background: var(--forest); color: var(--white) }
+  .ds-compare-grid { grid-template-columns: minmax(0,1fr) }
+  .ds-compare-grid[data-show=current] .ds-compare-candidate,
+  .ds-compare-grid[data-show=candidate] .ds-compare-current { display: none }
+}
+@media(max-height: 23rem) {
+  #ds-compare-dialog[open] { display: block }
+  .ds-compare-grid { overflow: visible }
+}
+`;
+
+export function initComparison({ root, get, make, presets, describe, colorRoles, readTheme, renderLayout, applyTheme }) {
+  document.head.append(make("style", comparisonCSS));
+  const dialog = make("dialog"), bar = make("div"), title = make("h2", "Compare themes");
+  dialog.id = "ds-compare-dialog";
+  title.id = "ds-compare-title";
+  dialog.setAttribute("aria-labelledby", title.id);
+  get("compare").setAttribute("aria-haspopup", "dialog");
+  const picker = make("select"), apply = make("button"), close = make("button", "Close");
+  picker.id = "ds-compare-preset";
+  picker.setAttribute("aria-label", "Compare with preset");
+  for (const family of new Set(Object.values(presets).map(p => p.family))) {
+    const group = make("optgroup");
+    group.label = family;
+    for (const [key, preset] of Object.entries(presets)) {
+      if (preset.family === family) group.append(new Option(preset.name, key));
+    }
+    picker.append(group);
+  }
+  apply.id = "ds-compare-apply";
+  apply.className = "ds-primary";
+  close.id = "ds-compare-close";
+  const grid = make("div"), toggle = make("div");
+  grid.className = "ds-compare-grid";
+  grid.tabIndex = 0;
+  grid.setAttribute("role", "region");
+  grid.setAttribute("aria-label", "Page previews");
+  toggle.className = "ds-compare-switch";
+  function show(side) {
+    grid.dataset.show = side;
+    for (const button of toggle.children) button.setAttribute("aria-pressed", String(button.value === side));
+  }
+  for (const [key, label] of [["current", "Current"], ["candidate", "Preset"]]) {
+    const button = make("button", label);
+    button.value = key;
+    button.onclick = () => show(key);
+    toggle.append(button);
+  }
+  bar.className = "ds-compare-bar";
+  bar.append(title, picker, apply, close, toggle);
+  dialog.append(bar, grid);
+  root.append(dialog);
+
+  function panel(side, label) {
+    const section = make("section"), meta = make("div"), name = make("h3"), strip = make("div");
+    const details = make("details"), summary = make("summary"), frame = make("div");
+    section.className = "ds-compare-" + side;
+    section.setAttribute("aria-label", label);
+    name.setAttribute("aria-live", "polite");
+    meta.className = "ds-compare-meta";
+    strip.className = "ds-compare-palette";
+    frame.className = "ds-compare-frame";
+    meta.append(name, strip, details);
+    section.append(meta, frame);
+    grid.append(section);
+    return {
+      layout() { frame.replaceChildren(renderLayout()); },
+      style({ name: theme, variables, checks }) {
+        name.textContent = label + " / " + theme;
+        for (const [key, value] of Object.entries(variables)) frame.style.setProperty("--ds-" + key, value);
+        const colors = Object.keys(variables).filter(key => variables[key].startsWith("#"));
+        strip.replaceChildren(...colors.map(key => {
+          const chip = make("span");
+          chip.style.backgroundColor = variables[key];
+          chip.title = (colorRoles?.[key] ?? key) + " " + variables[key];
+          chip.setAttribute("role", "img");
+          chip.setAttribute("aria-label", chip.title);
+          return chip;
+        }));
+        summary.textContent = "Text contrast   " + checks.filter(c => c.pass).length + " of " + checks.length + " pass at " + checks[0].minimum + ":1";
+        details.replaceChildren(summary, ...checks.map(check => {
+          const row = make("div", check.pair);
+          const ratio = make("strong", (check.pass ? "Pass " : "Low ") + check.ratio.toFixed(2) + ":1");
+          if (!check.pass) ratio.className = "ds-low";
+          row.append(ratio);
+          return row;
+        }));
+      }
+    };
+  }
+  const current = panel("current", "Current"), candidate = panel("candidate", "Preset");
+  function preview() {
+    const preset = presets[picker.value], theme = readTheme();
+    candidate.style(describe(preset.values));
+    apply.textContent = "Use " + preset.name;
+    apply.disabled = picker.value === theme.preset && !describe(theme).changed.length;
+    show("candidate");
+  }
+  picker.onchange = preview;
+  close.onclick = () => dialog.close();
+  apply.onclick = () => {
+    dialog.close();
+    applyTheme(picker.value);
+  };
+  function open() {
+    const theme = readTheme(), report = describe(theme);
+    picker.value = report.changed.length ? theme.preset : Object.keys(presets).find(key => key !== theme.preset);
+    current.layout();
+    candidate.layout();
+    current.style(report);
+    preview();
+    dialog.showModal();
+    grid.scrollTop = 0;
+    picker.focus();
+  }
+  return { open };
 }
 
 // Shared by the brief and theme importers.
@@ -466,6 +997,21 @@ export function initStudio(root, tokens) {
   }
   get("compose").onclick = () => pageMode(true);
   get("examples").onclick = () => pageMode(false);
+  const library = initLibrary({
+    root, get, make, parseLayout, rejectDuplicateJsonKeys, readBlocks: () => blocks,
+    applyBlocks(next) {
+      commit(current, parseLayout(next));
+      pageMode(true);
+      composer.editMode();
+    }
+  });
+  const comparison = initComparison({
+    root, get, make, presets, describe, colorRoles, readTheme: () => current,
+    renderLayout: () => composer.layoutElement(),
+    applyTheme(key) { commit(presets[key].values); }
+  });
+  get("browse").onclick = library.open;
+  get("compare").onclick = comparison.open;
   const controls = new Map();
   const presetButtons = new Map();
   const baseline = () => presets[current.preset].values;
@@ -751,7 +1297,11 @@ export function initStudio(root, tokens) {
   pageMode(false);
   get("loading").hidden = true;
   root.querySelector(".ds-tools").hidden = root.querySelector(".ds-workspace").hidden = false;
-  return { openPage: () => pageMode(true) };
+  function launch(id) {
+    get(id).focus({ preventScroll: true });
+    get(id).click();
+  }
+  return { openPage: () => pageMode(true), openLibrary: () => launch("browse"), openComparison: () => launch("compare") };
 }
 
 const DATASETS = { tokens: "tokens/collibra.tokens.json", ui: "ui/components.json", ux: "ux/patterns.json", visual: "visual/visual.json", content: "content/voice.json" };
@@ -1204,6 +1754,10 @@ function renderDetail() {
 
 function route(focus = false) {
   const next = parseRoute(location.hash); const prior = state.route; state.route = next;
+  // A hidden modal keeps the entire document inert after Back or Forward.
+  if (prior?.page === "studio") {
+    document.querySelectorAll("#studio dialog[open]").forEach(dialog => dialog.close());
+  }
   document.querySelectorAll("[data-page]").forEach(e => { e.hidden = e.id !== next.page; });
   document.querySelectorAll(".site-nav a").forEach(a => { if (parseRoute(a.hash).page === (next.page === "google-workspace" ? "start" : next.page)) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current"); });
   document.title = `Collibra design suite | ${{home: "Make it clear", "org-charts": "Org charts", documents: "Document examples", make: "Make something", studio: "Design studio", playground: "Try interface states", examples: "Try examples", brand: "Learn the brand", catalog: "Guidance library", start: "Use in Claude", "google-workspace": "Google Workspace setup"}[next.page]}`;
@@ -1214,7 +1768,11 @@ function route(focus = false) {
     if (next.page === "studio" && !state.studio) {
       state.studio = initStudio($("#studio"), state.tokens);
     }
-    if (next.page === "studio" && next.item === "compose") state.studio.openPage();
+    if (next.page === "studio" && ["compose", "library", "compare"].includes(next.item)) {
+      state.studio.openPage();
+      if (next.item === "library") state.studio.openLibrary();
+      if (next.item === "compare") state.studio.openComparison();
+    }
     if (next.page === "examples") renderExample();
     if (next.page === "brand") renderBrand();
     if (next.page === "catalog") {
