@@ -7,48 +7,38 @@ on:
     branches: [main]
   workflow_dispatch:
     inputs:
-      release_tag:
-        description: Reviewed release to publish
+      publication_sha:
+        description: Full reviewed commit on main to deploy
         required: true
-        type: choice
-        default: v1.8.0
-        options: [v1.8.0]
+        type: string
 
 permissions:
   contents: read
 
 concurrency:
-  group: pages
-  cancel-in-progress: true
+  group: atlas-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name != 'workflow_dispatch' }}
 
 jobs:
   validate:
     name: Validate public plugin surface
-    outputs:
-      publication_sha: ${{ steps.publication.outputs.sha }}
-    runs-on: ${{ fromJSON(github.event_name == 'workflow_dispatch' && '["ubuntu-latest"]' || '["self-hosted", "linux", "x64", "jarvis-pr-ephemeral"]') }}
+    runs-on: ubuntu-latest
     steps:
       - name: Checkout public artifact
         uses: actions/checkout@v4
         with:
           fetch-depth: 0
-          # Scan authored commits, not GitHub's temporary merge identity.
-          ref: ${{ github.event_name == 'workflow_dispatch' && format('refs/tags/atlas-{0}', inputs.release_tag) || github.event.pull_request.head.sha || github.sha }}
-      - name: Bind the reviewed publication commit
-        id: publication
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - name: Require the reviewed main commit for manual publication
+        if: github.event_name == 'workflow_dispatch'
         env:
-          EVENT_NAME: ${{ github.event_name }}
-          RELEASE_TAG: ${{ inputs.release_tag }}
+          REVIEWED_SHA: ${{ inputs.publication_sha }}
         run: |
-          publication_sha="$(git rev-parse HEAD)"
-          if [[ "$EVENT_NAME" == workflow_dispatch ]]; then
-            test "$RELEASE_TAG" = v1.8.0
-            test "$publication_sha" = 9d41b2ab89bc69c6bc07970152f46aacce8e2101
-            release_commit="$(git rev-parse "refs/tags/$RELEASE_TAG^{commit}")"
-            test "$release_commit" = 05ffa363d2995dee00bd7a4b2f6e407f8c6be182
-            test "$(git rev-parse "$publication_sha^{tree}")" = "$(git rev-parse "$release_commit^{tree}")"
-          fi
-          printf 'sha=%s\n' "$publication_sha" >> "$GITHUB_OUTPUT"
+          test "$GITHUB_REF" = refs/heads/main
+          test "$REVIEWED_SHA" = "$GITHUB_SHA"
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(git rev-parse origin/main)" = "$GITHUB_SHA"
       - name: Verify new publication identities
         env:
           METADATA_BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
@@ -65,6 +55,16 @@ jobs:
         run: |
           python -m unittest discover -s tests -v
           python scripts/package_plugin.py --output "$RUNNER_TEMP/collibra-design-suite.zip"
+      - name: Verify hashes and isolate the site
+        run: |
+          python scripts/stage_pages.py "$RUNNER_TEMP/atlas"
+          node --input-type=module --check < "$RUNNER_TEMP/atlas/app.js"
+      - name: Upload reviewed site
+        if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: ${{ runner.temp }}/atlas
+
   deploy:
     needs: validate
     if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
@@ -76,16 +76,6 @@ jobs:
       url: ${{ steps.deployment.outputs.page_url }}
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout public artifact
-        uses: actions/checkout@v4
-        with:
-          ref: ${{ needs.validate.outputs.publication_sha }}
-      - name: Configure Pages
-        uses: actions/configure-pages@v5
-      - name: Upload Pages artifact
-        uses: actions/upload-pages-artifact@v3
-        with:
-          path: .
-      - name: Deploy to Pages
+      - name: Deploy the validated artifact
         id: deployment
         uses: actions/deploy-pages@v4

@@ -1,3 +1,759 @@
+// The layout is data. No markup, CSS selectors or event handlers come from a project.
+const catalog = {
+  intro: ["Banner", "Design review", "Decide what to launch next and who will take it forward.", "wide"],
+  metric: ["Metric", "Ready for review", "18 of 24", "half"],
+  note: ["Callout", "Next milestone", "Review the mobile layout with the team on Friday.", "half"],
+  text: ["Text", "Where to start", "Read the brief and bring one question to the review.", "wide"],
+  tasks: ["Checklist", "Before the session", "Confirm the goal\nTest the form\nShare the prototype", "half"],
+  faq: ["Disclosure", "What happens next?", "After the session, share the decisions and send each owner their next step.", "half"],
+  steps: ["Steps", "How to get started", "Choose a theme\nArrange the blocks\nExport your page", "wide"]
+};
+const maxBlocks = 24;
+function newBlock(kind) {
+  const [, heading, content, span] = catalog[kind];
+  return { kind, heading, content, span };
+}
+export function initialLayout() {
+  return ["intro", "metric", "note", "tasks", "faq"].map(newBlock);
+}
+export function parseLayout(blocks) {
+  const validText = (text, limit) => typeof text === "string" && text.trim() && text.length <= limit && !text.includes("\0");
+  if (!Array.isArray(blocks) || !blocks.length || blocks.length > maxBlocks) throw new Error("Use 1 to 24 blocks.");
+  return blocks.map(b => {
+    if (!b || Object.keys(b).length !== 4 || typeof b.kind !== "string" || !Object.hasOwn(catalog, b.kind) ||
+        !validText(b.heading, 100) || !validText(b.content, 600) || !["half", "wide"].includes(b.span)) {
+      throw new Error("Check the block type, heading, content and width.");
+    }
+    return { kind: b.kind, heading: b.heading, content: b.content, span: b.span };
+  });
+}
+
+// Extract literal candidates only. No stylesheet evaluation, URLs, imports or cascade.
+const aliases = {
+  background: "canvas", card: "paper", foreground: "ink", primary: "action",
+  "primary-foreground": "label", muted: "tint", accent: "link", "color-primary": "action",
+  "color-background": "canvas", "color-foreground": "ink"
+};
+export function scanColors(text, roles) {
+  if (text.length > 65536) throw new Error("Paste up to 65,536 characters.");
+  const result = [];
+  let ctx;
+  const clean = text.replace(/\/\*[\s\S]*?(?:\*\/|$)/g, "");
+  const literal = /(?:^|[;{])\s*--([a-zA-Z0-9_-]{1,64})\s*:\s*(#(?:[a-f0-9]{3}|[a-f0-9]{6})|(?:oklch|rgb|hsl)\([0-9.,%+\s-]{3,80}\))\s*(?=[;}]|$)/gi;
+  for (const [, key, value] of clean.matchAll(literal)) {
+    let color;
+    if (value.startsWith("#")) {
+      const hex = value.slice(1);
+      color = "#" + (hex.length === 3 ? [...hex].map(c => c + c).join("") : hex).toLowerCase();
+    } else {
+      // Convert opaque numeric colors to the same sRGB representation as the picker.
+      if (typeof CSS === "undefined" || !CSS.supports("color", value)) continue;
+      ctx ??= document.createElement("canvas").getContext("2d", { willReadFrequently: true });
+      ctx.clearRect(0, 0, 1, 1);
+      ctx.fillStyle = value;
+      ctx.fillRect(0, 0, 1, 1);
+      const pixel = ctx.getImageData(0, 0, 1, 1).data;
+      if (pixel[3] !== 255) continue;
+      color = "#" + [...pixel.slice(0, 3)].map(n => n.toString(16).padStart(2, "0")).join("");
+    }
+    const role = key.startsWith("ds-") && Object.hasOwn(roles, key.slice(3)) ? key.slice(3) :
+      Object.hasOwn(aliases, key) ? aliases[key] : "";
+    if (!result.some(row => row.key === key && row.color === color)) result.push({ key, color, role });
+    if (result.length === 32) break;
+  }
+  return result;
+}
+export function initColorImport(get, make, roles, apply) {
+  const source = get("css"), mapping = get("mappings"), submit = get("apply");
+  const message = text => { get("found").textContent = text; };
+  source.oninput = () => { mapping.replaceChildren(); submit.hidden = true; message(""); };
+  get("scan").onclick = () => {
+    source.oninput();
+    const rows = scanColors(source.value, roles);
+    message(rows.length ? rows.length + " colors found (up to 32). Choose each role once." : "No literal hex variables found. Try --primary: #abc;");
+    const selected = new Set();
+    for (const { key, color, role } of rows) {
+      const label = make("label", "--" + key + " " + color);
+      const swatch = make("span");
+      swatch.style.backgroundColor = color;
+      const select = make("select");
+      select.dataset.color = color;
+      select.add(new Option("Skip", ""));
+      for (const [id, name] of Object.entries(roles)) select.add(new Option(name, id));
+      if (role && !selected.has(role)) { select.value = role; selected.add(role); }
+      label.prepend(swatch);
+      label.append(select);
+      mapping.append(label);
+    }
+    submit.hidden = !rows.length;
+  };
+  submit.onclick = () => {
+    const changes = {};
+    for (const select of mapping.querySelectorAll("select")) {
+      if (!select.value) continue;
+      if (Object.hasOwn(changes, select.value)) return message("Choose only one color for " + roles[select.value] + ".");
+      changes[select.value] = select.dataset.color;
+    }
+    if (!Object.keys(changes).length) return message("Choose at least one role.");
+    apply(changes);
+    message("Colors applied. Review the text contrast below the preview.");
+  };
+}
+
+const pageCSS = [
+  ".ds-page{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--ds-space);padding:var(--ds-space);overflow-wrap:anywhere}",
+  ".ds-unit{min-width:0;display:flex;flex-direction:column}",
+  ".ds-wide{grid-column:1/-1}",
+  ".ds-body{flex:1;box-sizing:border-box;background:var(--ds-paper);color:var(--ds-ink);border-radius:var(--ds-radius);padding:1.3em}",
+  ".ds-body h2,.ds-body p{margin:0;color:inherit;letter-spacing:normal;font-family:inherit;font-size:1em;font-weight:inherit;line-height:1.45;white-space:pre-line}",
+  ".ds-body h2,.ds-body summary{font-weight:700;font-size:1.12em;line-height:1.25}",
+  ".ds-body summary{cursor:pointer;color:var(--ds-link)}",
+  ".ds-body summary:focus-visible,.ds-body input:focus-visible{outline:3px solid var(--ds-ink);outline-offset:3px}",
+  ".ds-body p,.ds-body ol{margin:.65em 0 0}",
+  ".ds-body label{display:flex;align-items:baseline;gap:.6em;font:inherit;color:inherit;margin:.6em 0 0}",
+  ".ds-body input{accent-color:var(--ds-link);margin:0;flex-shrink:0}",
+  ".ds-body input:checked+span{text-decoration:line-through}",
+  ".ds-intro{background:var(--ds-action);color:var(--ds-label);padding:2.1em 1.6em}",
+  ".ds-intro h2{font-size:clamp(1.5em,5cqw,3em);letter-spacing:-.035em;line-height:1.1}",
+  ".ds-intro p{max-width:48ch}",
+  ".ds-note-block{background:var(--ds-tint)}",
+  ".ds-metric p{color:var(--ds-link);font-size:2em;font-weight:700;line-height:1.1;margin-top:.35em}",
+  "@container(max-width:36rem){.ds-page{grid-template-columns:minmax(0,1fr);padding:3cqw}.ds-body{padding:1em}}"
+].join("\n");
+
+function blockContent(make, block) {
+  const { kind, heading, content } = block;
+  const body = make(kind === "faq" ? "details" : "section");
+  body.className = "ds-body ds-" + (kind === "note" ? "note-block" : kind);
+  body.append(make(kind === "faq" ? "summary" : "h2", heading));
+  if (kind === "tasks" || kind === "steps") {
+    const list = make(kind === "steps" ? "ol" : "div");
+    for (const line of content.split("\n").filter(line => line.trim())) {
+      if (kind === "steps") list.append(make("li", line));
+      else {
+        const row = make("label");
+        const check = make("input");
+        check.type = "checkbox";
+        row.append(check, make("span", line));
+        list.append(row);
+      }
+    }
+    body.append(list);
+  } else body.append(make("p", content));
+  return body;
+}
+
+export function initComposer(get, make, read, change) {
+  const page = get("page"), dialog = get("inspector"), picker = get("kind");
+  const style = make("style", pageCSS);
+  document.head.append(style);
+  let editing = -1, dragging = -1, clean = false;
+  for (const [kind, [name]] of Object.entries(catalog)) picker.add(new Option(name, kind));
+  function edit(index) {
+    editing = index;
+    const block = read()[index];
+    get("edit-title").textContent = "Edit " + catalog[block.kind][0].toLowerCase();
+    for (const key of ["heading", "content", "span"]) get(key).value = block[key];
+    get("hint").textContent = ["steps","tasks"].includes(block.kind) ? "Use one line per item." : "";
+    dialog.showModal();
+    get("heading").select();
+  }
+  get("dismiss").onclick = () => dialog.close();
+  dialog.querySelector("form").onsubmit = event => {
+    event.preventDefault();
+    const blocks = read().slice();
+    const heading = get("heading").value.trim(), content = get("content").value.trim();
+    if (!heading || !content) { get("hint").textContent = "Enter both a heading and content."; return; }
+    blocks[editing] = { ...blocks[editing], heading, content, span: get("span").value };
+    dialog.close();
+    apply(blocks, editing);
+  };
+  function apply(blocks, index) {
+    change(blocks);
+    const position = Math.min(blocks.length - 1, index);
+    page.children[position].querySelector("button").focus();
+    get("page-status").textContent = "Block " + (position + 1) + " of " + blocks.length + " selected.";
+  }
+  function move(from, to) {
+    const blocks = read().slice();
+    if (from < 0 || to < 0 || to >= blocks.length || from === to) return;
+    blocks.splice(to, 0, blocks.splice(from, 1)[0]);
+    apply(blocks, to);
+  }
+  get("add").onclick = () => apply([...read(), newBlock(picker.value)], read().length);
+  function unit(block, index, interactive) {
+    const el = make("div");
+    el.className = "ds-unit ds-" + block.span;
+    const content = blockContent(make, block);
+    if (interactive) {
+      content.dataset.measure = catalog[block.kind][0];
+      const tools = make("div");
+      tools.className = "ds-block-tools";
+      const grip = make("span", "⠿");
+      grip.title = "Drag to move";
+      grip.draggable = true;
+      grip.setAttribute("aria-hidden", "true");
+      grip.ondragstart = event => {
+        dragging = index;
+        event.dataTransfer.setData("text/plain", String(index));
+        event.dataTransfer.effectAllowed = "move";
+      };
+      grip.ondragend = () => { dragging = -1; };
+      el.ondragover = event => {
+        if (dragging < 0) return;
+        event.preventDefault();
+        el.classList.add("ds-over");
+      };
+      el.ondragleave = () => el.classList.remove("ds-over");
+      el.ondrop = event => {
+        event.preventDefault();
+        el.classList.remove("ds-over");
+        move(dragging, index);
+        dragging = -1;
+      };
+      tools.append(grip);
+      const button = (text, name, action, disabled = false) => {
+        const b = make("button", text);
+        b.title = name;
+        b.setAttribute("aria-label", name + " block " + (index + 1));
+        b.onclick = action;
+        b.disabled = disabled;
+        tools.append(b);
+      };
+      button("Edit", "Edit", () => edit(index));
+      button("↑", "Move up", () => move(index,index-1), index === 0);
+      button("↓", "Move down", () => move(index,index+1), index === read().length - 1);
+      button("Copy", "Duplicate", () => {
+        const blocks = read().slice();
+        blocks.splice(index + 1, 0, { ...block });
+        apply(blocks, index + 1);
+      }, read().length >= maxBlocks);
+      button("×", "Remove", () => apply(read().filter((_, i) => i !== index), index), read().length === 1);
+      el.append(tools);
+    }
+    el.append(content);
+    return el;
+  }
+  function render() {
+    get("add").disabled = read().length >= maxBlocks;
+    get("library").hidden = clean || page.hidden;
+    get("preview").textContent = clean ? "Edit page" : "Preview page";
+    get("preview").setAttribute("aria-pressed", String(clean));
+    page.replaceChildren(...read().map((b,i) => unit(b,i,!clean)));
+  }
+  get("preview").onclick = () => { clean = !clean; render(); };
+  function html(css) {
+    const main = make("main");
+    main.className = "design-theme";
+    const grid = make("div");
+    grid.className = "ds-page";
+    grid.append(...read().map((b,i) => unit(b,i,false)));
+    main.append(grid);
+    const head = make("head");
+    const meta = make("meta");
+    meta.setAttribute("charset", "utf-8");
+    const viewport = make("meta");
+    viewport.name = "viewport";
+    viewport.content = "width=device-width,initial-scale=1";
+    head.append(meta, viewport, make("title", read()[0].heading),
+      make("style", css + "\nbody{margin:0}.design-theme{container-type:inline-size;min-height:100vh}\n" + pageCSS));
+    return '<!doctype html>\n<html lang="en">' + head.outerHTML + "<body>" + main.outerHTML + "</body></html>";
+  }
+  return { render, html };
+}
+
+// Shared by the brief and theme importers.
+export function rejectDuplicateJsonKeys(text) {
+  let index = 0;
+  const whitespace = () => { while (/[\u0020\u0009\u000a\u000d]/.test(text[index] || "")) index += 1; };
+  const require = expected => { if (text[index] !== expected) throw new SyntaxError("invalid JSON structure"); index += 1; };
+  const string = () => {
+    whitespace();
+    const start = index;
+    require('"');
+    let escaped = false;
+    while (index < text.length) {
+      const character = text[index++];
+      if (escaped) { escaped = false; continue; }
+      if (character === "\\") { escaped = true; continue; }
+      if (character === '"') return JSON.parse(text.slice(start, index));
+    }
+    throw new SyntaxError("unterminated JSON string");
+  };
+  const value = () => {
+    whitespace();
+    if (text[index] === "{") { object(); return; }
+    if (text[index] === "[") { array(); return; }
+    if (text[index] === '"') { string(); return; }
+    const start = index;
+    while (index < text.length && !/[\u0020\u0009\u000a\u000d,\]}]/.test(text[index])) index += 1;
+    if (index === start) throw new SyntaxError("invalid JSON value");
+  };
+  const object = () => {
+    require("{"); whitespace();
+    const keys = new Set();
+    if (text[index] === "}") { index += 1; return; }
+    while (index < text.length) {
+      const key = string();
+      if (keys.has(key)) throw new Error(`Duplicate JSON field: ${key}`);
+      keys.add(key); whitespace(); require(":"); value(); whitespace();
+      if (text[index] === "}") { index += 1; return; }
+      require(","); whitespace();
+    }
+    throw new SyntaxError("unterminated JSON object");
+  };
+  const array = () => {
+    require("["); whitespace();
+    if (text[index] === "]") { index += 1; return; }
+    while (index < text.length) {
+      value(); whitespace();
+      if (text[index] === "]") { index += 1; return; }
+      require(","); whitespace();
+    }
+    throw new SyntaxError("unterminated JSON array");
+  };
+  value(); whitespace();
+  if (index !== text.length) throw new SyntaxError("unexpected content after JSON value");
+}
+
+// The same presets, validation, contrast math and exports run in Node and the atlas.
+export const colorRoles = {
+  canvas: "Canvas", paper: "Surface", ink: "Text", link: "Emphasis",
+  action: "Button", label: "Button text", tint: "Status fill"
+};
+const fonts = { system: "System", display: "Brand display", serif: "Serif", mono: "Monospace" };
+const density = { compact: 12, regular: 18, roomy: 24 };
+const isColor = value => typeof value === "string" && /^#[a-f\d]{6}$/i.test(value);
+const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+
+// Independent palettes use sRGB channels and never enter the brand catalog.
+function rgb(r, g, b) {
+  return "#" + [r, g, b].map(n => n.toString(16).padStart(2, "0")).join("");
+}
+export function studioModel(tokens) {
+  const { color, type, radius, accessibility, operational_fallbacks } = tokens.brand;
+  const { navy, lime } = color.primary;
+  const { forest, light_forest } = color.accent;
+  const { light_cloud, white, cloud } = color.neutral;
+  const fontStack = {
+    system: operational_fallbacks.web_font.value,
+    display: '"' + type.family.display.value + '", ' + operational_fallbacks.web_font.value,
+    serif: "Georgia, serif", mono: "ui-monospace, monospace"
+  };
+  const presets = {};
+  function add(id, name, family, palette, font = "system", corners = parseInt(radius.scale.value, 10)) {
+    const values = { schema: 1, tokens: tokens.meta.tokens_version, preset: id, font, radius: corners, density: "regular", size: 16 };
+    const sources = {};
+    Object.keys(colorRoles).forEach((key, i) => {
+      const entry = palette[i];
+      values[key] = (entry.value ?? entry).toLowerCase();
+      if (entry.id) sources[key] = entry.id;
+    });
+    presets[id] = { name, family, values, sources };
+  }
+  add("classic", "Classic", "Collibra", [light_cloud, white, navy, forest, lime, navy, light_forest]);
+  add("grove", "Grove", "Collibra", [light_forest, white, navy, forest, forest, white, color.ramp.lime[40]]);
+  add("harbor", "Harbor", "Collibra", [navy, color.ramp.navy[80], white, color.ramp.lime[40], lime, navy, navy]);
+  add("iris", "Iris", "Independent", [rgb(242,240,253),rgb(255,254,255),rgb(41,30,78),rgb(98,62,201),rgb(100,65,204),rgb(255,255,255),rgb(223,215,251)], "system", 14);
+  add("clay", "Clay", "Independent", [rgb(247,235,215),rgb(255,251,241),rgb(63,36,32),rgb(157,57,32),rgb(164,58,33),rgb(255,250,240),rgb(251,211,172)], "serif", 2);
+  add("tide", "Tide", "Independent", [rgb(12,22,38),rgb(25,43,66),rgb(231,246,255),rgb(112,215,249),rgb(83,233,205),rgb(12,22,38),rgb(38,72,90)], "mono", 8);
+  const minimum = accessibility.contrast.body_text_minimum.value;
+  function parse(raw) {
+    const fail = () => { throw new Error("Choose a valid Studio theme JSON file for token version " + tokens.meta.tokens_version + "."); };
+    if (typeof raw !== "string" || new TextEncoder().encode(raw).length > 8192) fail();
+    let v;
+    try { rejectDuplicateJsonKeys(raw); v = JSON.parse(raw); } catch { fail(); }
+    if (typeof v?.preset !== "string" || !Object.hasOwn(presets, v.preset)) fail();
+    const base = presets[v.preset].values;
+    const integer = (n, low, high) => Number.isInteger(n) && low <= n && n <= high;
+    if (Object.keys(v).length !== Object.keys(base).length || v.schema !== 1 || v.tokens !== base.tokens ||
+        typeof v.font !== "string" || !Object.hasOwn(fonts, v.font) ||
+        typeof v.density !== "string" || !Object.hasOwn(density, v.density) ||
+        !integer(v.radius, 0, 32) || !integer(v.size, 14, 22) ||
+        !Object.keys(colorRoles).every(k => isColor(v[k]))) fail();
+    const result = { ...base, ...v };
+    for (const key of Object.keys(colorRoles)) result[key] = v[key].toLowerCase();
+    return result;
+  }
+  function describe(v) {
+    const preset = presets[v.preset];
+    const changed = Object.keys(v).filter(k => v[k] !== preset.values[k]);
+    const name = (changed.length ? "Custom from " : "") + preset.family + " / " + preset.name;
+    const sourceIds = Object.fromEntries(Object.entries(preset.sources).filter(([k]) => !changed.includes(k)));
+    if (v.radius + "px" === radius.scale.value && preset.family === "Collibra") sourceIds.radius = radius.scale.id;
+    if (v.font === "display") sourceIds.font = type.family.display.id;
+    if (v.font === "system") sourceIds.font = operational_fallbacks.web_font.id;
+    const variables = Object.fromEntries(Object.keys(colorRoles).map(k => [k, v[k]]));
+    Object.assign(variables, { font: fontStack[v.font], radius: v.radius + "px", space: density[v.density] + "px", size: v.size + "px" });
+    const checks = [["ink","paper"], ["ink","canvas"], ["ink","tint"], ["link","paper"], ["label","action"]].map(([front, back]) => {
+      const ratio = contrast(v[front], v[back]);
+      return { pair: colorRoles[front] + " on " + colorRoles[back].toLowerCase(), ratio, minimum, pass: ratio >= minimum };
+    });
+    const warning = checks.some(c => !c.pass) ? " Check failing text pairs before use." : "";
+    const css = "/* " + name + " | Prototype | tokens " + v.tokens + "." + warning + " */\n.design-theme {\n" +
+      Object.entries(variables).map(([k, value]) => "  --ds-" + k + ": " + value + ";").join("\n") +
+      "\n  background: var(--ds-canvas);\n  color: var(--ds-ink);\n  font: var(--ds-size)/1.5 var(--ds-font);\n}\n";
+    return { name, changed, sourceIds, variables, checks, css };
+  }
+  return { presets, parse, describe };
+}
+export function contrast(first, second) {
+  function luminance(hex) {
+    const [r, g, b] = hex.slice(1).match(/../g).map(pair => {
+      const x = parseInt(pair, 16) / 255;
+      return x <= 0.04045 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4;
+    });
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+  }
+  const a = luminance(first), b = luminance(second);
+  return (Math.max(a,b) + 0.05) / (Math.min(a,b) + 0.05);
+}
+
+// Pick one real pixel per coarse sRGB bucket, ranked by sampled area.
+async function sampleColors(file) {
+  if (file.size > 5 * 1024 * 1024 || !["image/png", "image/jpeg"].includes(file.type)) throw new Error();
+  const bitmap = await createImageBitmap(file, { resizeWidth: 128, resizeHeight: 128 });
+  const canvas = document.createElement("canvas");
+  canvas.width = canvas.height = 128;
+  const ctx = canvas.getContext("2d");
+  try { ctx.drawImage(bitmap, 0, 0); } finally { bitmap.close(); }
+  const { data } = ctx.getImageData(0, 0, 128, 128);
+  const buckets = new Map();
+  for (let i = 0; i < data.length; i += 4) {
+    if (data[i+3] !== 255) continue;
+    const r = data[i], g = data[i+1], b = data[i+2];
+    const key = (r >> 5) * 64 + (g >> 5) * 8 + (b >> 5);
+    if (!buckets.has(key)) buckets.set(key, { color: rgb(r,g,b), count: 0 });
+    buckets.get(key).count++;
+  }
+  return [...buckets.values()].sort((a,b) => b.count - a.count).slice(0, 10).map(item => item.color);
+}
+
+function measure(frame) {
+  const elements = [frame, ...frame.querySelectorAll("[data-measure]")];
+  return elements.filter(el => el.getClientRects().length).map(el => {
+    const css = getComputedStyle(el);
+    const { width, height } = el.getBoundingClientRect();
+    const properties = ["color", "backgroundColor", "borderRadius", "borderColor", "padding", "fontFamily", "fontSize", "fontWeight", "lineHeight"];
+    return { component: el.dataset.measure || "Preview", width, height,
+      styles: Object.fromEntries(properties.map(key => [key, css[key]])) };
+  });
+}
+
+export function initStudio(root, tokens) {
+  const { presets, describe, parse } = studioModel(tokens);
+  const get = id => root.querySelector("#ds-" + id);
+  const make = (tag, text = "") => {
+    const el = document.createElement(tag);
+    el.textContent = text;
+    return el;
+  };
+  const frame = get("frame");
+  const feedback = text => { get("feedback").textContent = text; };
+  const undo = [], redo = [];
+  let current = presets.classic.values, blocks = initialLayout();
+  const snapshot = () => ({ theme: current, blocks });
+  const composer = initComposer(get, make, () => blocks, next => commit(current, next));
+  initColorImport(get, make, colorRoles, changes => commit({ ...current, ...changes }));
+  function pageMode(active) {
+    get("page").hidden = !active;
+    root.querySelector(".ds-demo").hidden = active;
+    get("sample").hidden = get("state").hidden = active;
+    get("preview").hidden = !active;
+    get("compose").setAttribute("aria-pressed", String(active));
+    get("examples").setAttribute("aria-pressed", String(!active));
+    composer.render();
+  }
+  get("compose").onclick = () => pageMode(true);
+  get("examples").onclick = () => pageMode(false);
+  const controls = new Map();
+  const presetButtons = new Map();
+  const baseline = () => presets[current.preset].values;
+
+  function render(value) {
+    const { name, checks, variables } = describe(value);
+    for (const [key, val] of Object.entries(variables)) frame.style.setProperty("--ds-" + key, val);
+    get("name").textContent = name;
+    get("score").textContent = "Text contrast   " + checks.filter(c => c.pass).length + " of " + checks.length + " pass at " + checks[0].minimum + ":1";
+    get("pairs").replaceChildren(...checks.map(check => {
+      const item = make("div", check.pair);
+      item.append(make("strong", (check.pass ? "Pass " : "Low ") + check.ratio.toFixed(2) + ":1"));
+      if (!check.pass) item.className = "ds-low";
+      return item;
+    }));
+    for (const key of ["size", "radius"]) get(key + "-value").textContent = value[key] + "px";
+  }
+  function sync() {
+    render(current);
+    for (const [key, inputs] of controls) for (const input of inputs) input.value = current[key];
+    for (const [id, button] of presetButtons) button.setAttribute("aria-pressed", String(id === current.preset));
+    get("undo").disabled = !undo.length;
+    get("redo").disabled = !redo.length;
+    get("reset").disabled = same(current, baseline());
+  }
+  function commit(next, layout = blocks) {
+    if (!same(current, next) || !same(layout, blocks)) {
+      undo.push(snapshot());
+      if (undo.length > 100) undo.shift();
+      redo.length = 0;
+      current = next;
+      if (layout !== blocks) { blocks = layout; pageMode(true); }
+    }
+    feedback("");
+    sync();
+  }
+  for (const [from, to, id] of [[undo, redo, "undo"], [redo, undo, "redo"]]) {
+    get(id).onclick = () => {
+      if (!from.length) return;
+      to.push(snapshot());
+      const previous = from.pop();
+      current = previous.theme;
+      if (previous.blocks !== blocks) { blocks = previous.blocks; pageMode(true); }
+      sync();
+      feedback(describe(current).name + " restored.");
+    };
+  }
+  get("reset").onclick = () => commit(baseline());
+  for (const family of new Set(Object.values(presets).map(p => p.family))) {
+    const group = make("div");
+    group.className = "ds-choices";
+    get("presets").append(make("h3", family), group);
+    for (const [id, preset] of Object.entries(presets)) {
+      if (preset.family !== family) continue;
+      const button = make("button", preset.name);
+      const strip = make("span");
+      for (const key of ["ink", "link", "action", "tint"]) {
+        const swatch = make("i");
+        swatch.style.backgroundColor = preset.values[key];
+        strip.append(swatch);
+      }
+      button.prepend(strip);
+      button.onclick = () => commit(preset.values);
+      group.append(button);
+      presetButtons.set(id, button);
+    }
+  }
+  for (const [value, label] of Object.entries(fonts)) get("font").add(new Option(label, value));
+  for (const key of ["font", "density", "size", "radius"]) controls.set(key, [get(key)]);
+  for (const [key, name] of Object.entries(colorRoles)) {
+    get("role").add(new Option(name, key));
+    const label = make("label", name);
+    const picker = make("input"), hex = make("input");
+    picker.type = "color";
+    picker.setAttribute("aria-label", name + " picker");
+    hex.type = "text";
+    hex.maxLength = 7;
+    hex.spellcheck = false;
+    hex.id = "ds-color-" + key;
+    label.htmlFor = hex.id;
+    const row = make("div");
+    row.append(label, picker, hex);
+    get("colors").append(row);
+    controls.set(key, [picker, hex]);
+  }
+  for (const [key, inputs] of controls) {
+    for (const input of inputs) {
+      const next = () => ({ ...current, [key]: input.type === "range" ? input.valueAsNumber : input.value.toLowerCase() });
+      input.oninput = () => {
+        if (inputs.length === 2 && !isColor(input.value)) return;
+        for (const peer of inputs) if (peer !== input) peer.value = input.value;
+        render(next());
+      };
+      input.onchange = () => {
+        if (inputs.length === 2 && !isColor(input.value)) {
+          sync();
+          feedback("Use # followed by six hex digits. Your last color is still in place.");
+        } else commit(next());
+      };
+      if (input.type === "text") input.onkeydown = event => {
+        if (event.key === "Enter") input.blur();
+        if (event.key === "Escape") sync();
+      };
+    }
+  }
+
+  // Named sizes set a real container width, even on a narrower host.
+  const widthLabel = () => { get("width").textContent = frame.offsetWidth + " px"; };
+  new ResizeObserver(widthLabel).observe(frame);
+  for (const button of get("widths").children) {
+    button.onclick = () => {
+      for (const item of get("widths").children) item.setAttribute("aria-pressed", String(item === button));
+      frame.style.width = button.value === "auto" ? "100%" : button.value + "px";
+      frame.parentElement.scrollLeft = 0;
+      widthLabel();
+    };
+  }
+  const sample = get("sample"), example = get("state");
+  const projects = [["Website refresh", "In review"], ["Research library", "Complete"], ["Product launch", "In review"]];
+  function rows() {
+    const filter = get("filter").value;
+    const results = projects.filter(([, status]) => filter === "All projects" || filter === status);
+    get("rows").replaceChildren(...results.map(([name, status], index) => {
+      const row = make("div");
+      row.className = "ds-row";
+      const tag = make("span", status);
+      tag.className = "ds-tag";
+      if (!index) tag.dataset.measure = "Project status";
+      row.append(make("strong", !index && example.value === "Long text" ? "Review the updated launch plan with regional accessibility and localization teams" : name), tag);
+      return row;
+    }));
+  }
+  get("filter").onchange = rows;
+  function preview(message = "") {
+    const empty = example.value === "Empty", error = example.value === "Error";
+    for (const [i, id] of ["dashboard", "form", "kit"].entries()) get(id).hidden = sample.selectedIndex !== i;
+    const notice = get("message");
+    notice.replaceChildren();
+    if (error || empty) {
+      notice.append(error ? "This example couldn’t load. " : "There’s nothing to show yet. ");
+      const retry = make("button", error ? "Try again" : "Load example");
+      retry.onclick = () => {
+        example.value = "Ready";
+        preview("Example loaded.");
+        sample.focus();
+      };
+      notice.append(retry);
+    } else if (message) notice.textContent = message;
+    for (const el of frame.querySelectorAll(".ds-card, .ds-metrics, #ds-new")) el.hidden = empty || error;
+    const long = example.value === "Long text";
+    get("notice").textContent = long ? "Your team can now review changes to all project milestones, launch dates and ownership assignments." : "Your draft is ready for review.";
+    get("project").value = long ? "Coordinate regional design reviews and accessibility testing" : "";
+    rows();
+  }
+  sample.onchange = example.onchange = () => preview();
+  get("save").onclick = () => { get("notice").textContent = "Changes saved in the demo."; };
+  get("clear").onclick = () => { get("notice").textContent = "Draft discarded."; };
+  function switchTo(index, message) {
+    sample.selectedIndex = index;
+    example.value = "Ready";
+    get("filter").selectedIndex = 0;
+    preview(message);
+    get(index ? "project" : "new").focus();
+  }
+  get("new").onclick = () => switchTo(1);
+  get("cancel").onclick = () => switchTo(0);
+  get("form").querySelector("form").onsubmit = e => {
+    e.preventDefault();
+    const name = get("project").value.trim();
+    if (!name) { get("message").textContent = "Enter a project name."; get("project").focus(); return; }
+    projects.unshift([name, "In review"]);
+    switchTo(0, "Project added to this demo.");
+  };
+  const weekly = [8, 14, 10, 18, 13, 21, 25];
+  get("total").textContent = weekly.reduce((sum, n) => sum + n) + " this week";
+  get("chart").setAttribute("aria-label", "Completed tasks, Monday through Sunday: " + weekly.join(", "));
+  weekly.forEach((n, i) => {
+    const bar = make("span", "MTWTFSS"[i]);
+    bar.style.setProperty("--bar", n / Math.max(...weekly));
+    get("chart").append(bar);
+  });
+
+  const image = get("image");
+  image.onchange = async () => {
+    const selected = image.files[0];
+    if (!selected) return;
+    image.disabled = true;
+    get("collected").replaceChildren();
+    try {
+      const colors = await sampleColors(selected);
+      if (!colors.length) throw new Error();
+      for (const color of colors) {
+        const choice = make("button");
+        choice.style.background = color;
+        choice.title = color;
+        choice.setAttribute("aria-label", "Apply " + color);
+        choice.onclick = () => {
+          const role = get("role").value;
+          commit({ ...current, [role]: color });
+          get("sampled").textContent = colorRoles[role] + " set to " + color;
+        };
+        get("collected").append(choice);
+      }
+      get("sampled").textContent = "Select a sampled color.";
+    } catch { get("sampled").textContent = "Choose a PNG or JPEG with opaque colors, up to 5 MiB."; }
+    finally { image.disabled = false; image.value = ""; }
+  };
+  const file = get("file");
+  get("import").onclick = () => file.click();
+  file.onchange = async () => {
+    const selected = file.files[0];
+    if (!selected) return;
+    file.value = "";
+    try {
+      if (selected.size > 131072) throw new Error("Choose a project or theme file up to 128 KiB.");
+      const raw = await selected.text();
+      let data;
+      try { rejectDuplicateJsonKeys(raw); data = JSON.parse(raw); }
+      catch { throw new Error("Choose a valid Studio project or theme JSON file."); }
+      if (data?.studio === 1 && Object.keys(data).length === 3) {
+        const layout = parseLayout(data.blocks);
+        commit(parse(JSON.stringify(data.theme)), layout);
+        pageMode(true);
+        feedback("Project imported. Undo restores your last design.");
+      } else {
+        commit(parse(raw));
+        feedback("Theme imported. Undo restores your last design.");
+      }
+    } catch (error) { feedback(error.message); }
+  };
+  const dialog = get("dialog"), output = dialog.querySelector("textarea");
+  const formats = {
+    project: ["json", "application/json", "Save your layout, text and theme to continue editing later."],
+    html: ["html", "text/html", "A standalone page with your text and theme. Review the content before sharing."],
+    css: ["css", "text/css", "Apply .design-theme to a container. Use its variables for the elements inside."],
+    json: ["json", "application/json", "Import this file to continue editing with the same token version."],
+    report: ["json", "application/json", "Computed styles for visible examples. Font stacks show requested families, not the exact face rendered."],
+    brief: ["txt", "text/plain", "Copy these design choices into your project brief."]
+  };
+  function prepare() {
+    const { css, ...details } = describe(current);
+    const format = get("format").value;
+    const pretty = value => JSON.stringify(value, null, 2);
+    const failures = details.checks.filter(c => !c.pass).map(c => c.pair);
+    get("help").textContent = formats[format][2] + (failures.length ? " Review low contrast for " + failures.join(", ") + "." : "");
+    get("copied").textContent = "";
+    const building = !get("page").hidden;
+    if (format === "project") output.value = pretty({ studio: 1, ...snapshot() });
+    if (format === "html") output.value = composer.html(css);
+    if (format === "json") output.value = pretty(current);
+    if (format === "css") output.value = css;
+    if (format === "report") output.value = pretty({ theme: current, ...details, example: building ? "Page" : sample.value, state: building ? "Layout" : example.value, elements: measure(frame) });
+    if (format === "brief") output.value = "Prototype a responsive " + (building ? "page with " + blocks.map(b => b.kind).join(", ") : sample.value.toLowerCase()) + " using " + details.name +
+      ". Treat these choices as a prototype. Preserve the main task at narrow widths. Include empty, error and long-text states. Test keyboard focus and contrast." +
+      (failures.length ? " Fix low contrast for " + failures.join(", ") + "." : "") + "\n\n" + css;
+  }
+  get("export").onclick = () => {
+    const building = !get("page").hidden;
+    for (const option of get("format").options) {
+      if (["html","project"].includes(option.value)) option.disabled = option.hidden = !building;
+    }
+    get("format").value = building ? "project" : "css";
+    prepare();
+    dialog.showModal();
+  };
+  get("format").onchange = prepare;
+  get("close").onclick = () => dialog.close();
+  get("copy").onclick = async () => {
+    try { await navigator.clipboard.writeText(output.value); get("copied").textContent = "Copied."; }
+    catch { output.focus(); output.select(); get("copied").textContent = "Text selected. Use your browser’s Copy command."; }
+  };
+  get("download").onclick = () => {
+    const format = get("format").value;
+    const [extension, type] = formats[format];
+    const link = make("a");
+    link.href = URL.createObjectURL(new Blob([output.value], { type }));
+    link.download = current.preset + "-" + format + "." + extension;
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+  };
+  sync();
+  preview();
+  pageMode(false);
+  get("loading").hidden = true;
+  root.querySelector(".ds-tools").hidden = root.querySelector(".ds-workspace").hidden = false;
+  return { openPage: () => pageMode(true) };
+}
+
 const DATASETS = { tokens: "tokens/collibra.tokens.json", ui: "ui/components.json", ux: "ux/patterns.json", visual: "visual/visual.json", content: "content/voice.json" };
 export const CATALOG_PAGE_SIZE = 6;
 export const TASKS = [
@@ -120,7 +876,7 @@ export function parseRoute(hash) {
   const [path, query = ""] = hash.replace(/^#/, "").split("?");
   const [rawPage, item] = path.split("/");
   const aliases = { overview: "home", "system-map": "home", foundations: "brand", voices: "brand", adoption: "start", principles: "brand" };
-  const page = aliases[rawPage] || (["home", "make", "playground", "org-charts", "documents", "examples", "brand", "catalog", "start", "google-workspace"].includes(rawPage) ? rawPage : "home");
+  const page = aliases[rawPage] || (["home", "make", "studio", "playground", "org-charts", "documents", "examples", "brand", "catalog", "start", "google-workspace"].includes(rawPage) ? rawPage : "home");
   const params = new URLSearchParams(query);
   const area = ["foundations", "content", "visual", "ui", "ux"].includes(params.get("area")) ? params.get("area") : "all";
   const number = Number(params.get("page"));
@@ -185,59 +941,6 @@ export function validateBrief(value) {
   if (Object.hasOwn(value, "constraints")) result.constraints = value.constraints.slice();
   if (Object.hasOwn(value, "facts")) result.facts = value.facts.map(f => ({ id: f.id, text: f.text, state: f.state, source: f.source }));
   return result;
-}
-
-export function rejectDuplicateJsonKeys(text) {
-  let index = 0;
-  const whitespace = () => { while (/[\u0020\u0009\u000a\u000d]/.test(text[index] || "")) index += 1; };
-  const require = expected => { if (text[index] !== expected) throw new SyntaxError("invalid JSON structure"); index += 1; };
-  const string = () => {
-    whitespace();
-    const start = index;
-    require('"');
-    let escaped = false;
-    while (index < text.length) {
-      const character = text[index++];
-      if (escaped) { escaped = false; continue; }
-      if (character === "\\") { escaped = true; continue; }
-      if (character === '"') return JSON.parse(text.slice(start, index));
-    }
-    throw new SyntaxError("unterminated JSON string");
-  };
-  const value = () => {
-    whitespace();
-    if (text[index] === "{") { object(); return; }
-    if (text[index] === "[") { array(); return; }
-    if (text[index] === '"') { string(); return; }
-    const start = index;
-    while (index < text.length && !/[\u0020\u0009\u000a\u000d,\]}]/.test(text[index])) index += 1;
-    if (index === start) throw new SyntaxError("invalid JSON value");
-  };
-  const object = () => {
-    require("{"); whitespace();
-    const keys = new Set();
-    if (text[index] === "}") { index += 1; return; }
-    while (index < text.length) {
-      const key = string();
-      if (keys.has(key)) throw new Error(`Duplicate JSON field: ${key}`);
-      keys.add(key); whitespace(); require(":"); value(); whitespace();
-      if (text[index] === "}") { index += 1; return; }
-      require(","); whitespace();
-    }
-    throw new SyntaxError("unterminated JSON object");
-  };
-  const array = () => {
-    require("["); whitespace();
-    if (text[index] === "]") { index += 1; return; }
-    while (index < text.length) {
-      value(); whitespace();
-      if (text[index] === "]") { index += 1; return; }
-      require(","); whitespace();
-    }
-    throw new SyntaxError("unterminated JSON array");
-  };
-  value(); whitespace();
-  if (index !== text.length) throw new SyntaxError("unexpected content after JSON value");
 }
 
 export function parseBrief(text) {
@@ -503,11 +1206,15 @@ function route(focus = false) {
   const next = parseRoute(location.hash); const prior = state.route; state.route = next;
   document.querySelectorAll("[data-page]").forEach(e => { e.hidden = e.id !== next.page; });
   document.querySelectorAll(".site-nav a").forEach(a => { if (parseRoute(a.hash).page === (next.page === "google-workspace" ? "start" : next.page)) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current"); });
-  document.title = `Collibra design suite | ${{home: "Make it clear", "org-charts": "Org charts", documents: "Document examples", make: "Make something", playground: "Try interface states", examples: "Try examples", brand: "Learn the brand", catalog: "Guidance library", start: "Use in Claude", "google-workspace": "Google Workspace setup"}[next.page]}`;
+  document.title = `Collibra design suite | ${{home: "Make it clear", "org-charts": "Org charts", documents: "Document examples", make: "Make something", studio: "Design studio", playground: "Try interface states", examples: "Try examples", brand: "Learn the brand", catalog: "Guidance library", start: "Use in Claude", "google-workspace": "Google Workspace setup"}[next.page]}`;
   if (next.page === "org-charts") renderOrgCharts();
   if (next.page === "documents") renderDocuments();
   if (next.page === "google-workspace") renderWorkspace();
   if (state.ready) {
+    if (next.page === "studio" && !state.studio) {
+      state.studio = initStudio($("#studio"), state.tokens);
+    }
+    if (next.page === "studio" && next.item === "compose") state.studio.openPage();
     if (next.page === "examples") renderExample();
     if (next.page === "brand") renderBrand();
     if (next.page === "catalog") {
