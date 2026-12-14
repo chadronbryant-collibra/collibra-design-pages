@@ -8,6 +8,13 @@ dashboards, speeches, and web apps. You bring the facts and the purpose.
 to see the guidance in practice. Browse without installing anything, or add
 the Claude plugin to help you create and adjust your own work.
 
+## Create a report
+
+Open [Pages and components](https://chadronbryant-collibra.github.io/collibra-design-pages/#studio/projects)
+and choose **Try sample report**. Edit the chart on Overview or the table
+on Team detail. Change the review notice once to update both pages.
+Use **Export → All pages HTML** to share a navigable file that opens offline.
+
 ## Build a page
 
 [Open Design Studio](https://chadronbryant-collibra.github.io/collibra-design-pages/#studio/compose)

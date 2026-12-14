@@ -541,7 +541,7 @@ input[type="file"] { display: block; width: 100%; max-width: 100%; min-height: 4
 }
 
 /* Only the fictional workspace inherits experimental values. */
-#ds-frame { container-type: inline-size; width: 100%; margin-inline: auto; color: var(--ds-ink); background: var(--ds-canvas); font: var(--ds-size)/1.45 var(--ds-font); border-radius: var(--ds-radius); box-shadow: 0 2px 12px color-mix(in srgb, var(--navy) 12%, transparent); }
+#ds-frame { container-type: inline-size; width: 100%; margin-inline: auto; color: var(--ds-ink); background: var(--ds-canvas); font: var(--ds-size)/var(--ds-leading) var(--ds-font); letter-spacing:var(--ds-tracking); border-radius: var(--ds-radius); box-shadow: 0 2px 12px color-mix(in srgb, var(--navy) 12%, transparent); }
 .ds-demo { --edge: color-mix(in srgb, var(--ds-ink) 17%, transparent); padding: var(--ds-space); overflow-wrap: anywhere; }
 #ds-frame :is(h2,h3) { color: inherit; margin: 0; }
 #ds-frame h2 { font-size: 1.65em; letter-spacing: -.04em; }
@@ -590,8 +590,8 @@ input[type="file"] { display: block; width: 100%; max-width: 100%; min-height: 4
 #ds-frame .ds-block-tools button:hover { border-color: currentColor; }
 .ds-block-tools [draggable] { cursor: grab; padding-inline: .3rem; font-size: 1.2rem; }
 .ds-over { outline: 3px solid var(--forest); outline-offset: 2px; }
-#ds-frame .ds-body h2 { font-size: 1.12em; letter-spacing: normal; font-weight: 700; line-height: 1.25; }
-#ds-frame .ds-intro h2 { font-size: clamp(1.5em,5cqw,3em); letter-spacing: -.035em; line-height: 1.1; }
+#ds-frame .ds-body h2 { font-size: var(--ds-scale); letter-spacing:var(--ds-tracking); font-weight:var(--ds-weight); line-height: 1.25; }
+#ds-frame .ds-intro h2 { font-size: clamp(1.5em,5cqw,3em); letter-spacing:calc(-.035em + var(--ds-tracking)); line-height: 1.1; }
 #ds-frame .ds-body label { font-weight: 400; }
 #ds-inspector { width: min(92vw,30rem); border: none; border-radius: .9rem; padding: 1.5rem; }
 #ds-inspector::backdrop { background: color-mix(in srgb, var(--navy) 50%, transparent); }
@@ -663,4 +663,29 @@ input[type="file"] { display: block; width: 100%; max-width: 100%; min-height: 4
   #ds-layers, #ds-token-list { grid-template-columns:minmax(0,1fr); }
   #ds-layer-list { max-height:10rem; }
   .ds-canvas-active .ds-stage { max-height:55dvh; }
+}
+
+#ds-pagebar { margin:0 0 .8rem; padding:.5rem; background:var(--pale); border-radius:.6rem; }
+#studio #ds-active-page { flex:1 1 9rem; max-width:22rem; }
+#ds-project-count { color:var(--forest); font-weight:600; margin-right:auto; }
+#ds-project-dialog { width:min(94vw,42rem); max-height:90dvh; border:0; border-radius:1rem; padding:clamp(1rem,3vw,1.5rem); color:var(--navy); background:var(--white); }
+#ds-project-dialog::backdrop { background:color-mix(in srgb,var(--navy) 55%,transparent); }
+#ds-project-dialog .ds-head { padding:0; }
+#ds-project-title { font-size:1.3rem; margin:0; }
+#ds-project-dialog section { margin-top:.7rem; border-top:1px solid var(--cloud); padding-block:.85rem; }
+#ds-project-dialog h3 { font-size:1rem; margin:0 0 .6rem; }
+#ds-project-dialog .ds-tools, #ds-type-more { margin-top:.7rem; }
+#ds-project-dialog :is(input,select) { flex:1 1 12rem; }
+#studio #ds-component-block { width:100%; display:block; }
+#ds-project-dialog p, #ds-project-dialog small, #ds-project-dialog strong, #ds-layer-type { overflow-wrap:anywhere; }
+#ds-project-dialog .ds-tools button { font-size:.82rem; }
+#ds-component-items > div { display:flex; justify-content:space-between; align-items:center; gap:1rem; margin-top:.5rem; background:var(--pale); padding:.65rem; border-radius:.45rem; }
+#ds-component-items small { display:block; }
+#ds-project-status:not(:empty), #ds-link-warning:not(:empty) { background:var(--pale); padding:.7rem; border-left:.2rem solid var(--forest); }
+#ds-type-more summary { font-weight:600; cursor:pointer; }
+#ds-type-more label { display:grid; grid-template-columns:minmax(0,1fr) auto; margin-top:.6rem; font-size:.84rem; }
+#studio #ds-type-more input { grid-column:1/-1; grid-row:2; width:100%; }
+#ds-type-more span { font-variant-numeric:tabular-nums; }
+@media(max-width:640px) {
+  #studio #ds-pagebar :is(button,select) { font-size:.8rem; padding:.32rem .45rem; }
 }

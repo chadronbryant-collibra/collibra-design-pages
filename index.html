@@ -9,7 +9,7 @@
   <link rel="icon" type="image/png" href="favicon-32.png?v=20261007" sizes="32x32" />
   <link rel="icon" type="image/svg+xml" href="favicon.svg?v=20261007" sizes="any" />
   <link rel="apple-touch-icon" href="apple-touch-icon.png?v=20261007" sizes="180x180" />
-  <link rel="stylesheet" href="styles.css?v=20261214-canvas" />
+  <link rel="stylesheet" href="styles.css?v=20261214-projects" />
 </head>
 <body>
   <a class="skip-link" href="#main">Skip to content</a>
@@ -113,6 +113,13 @@
             <label>Typeface <select id="ds-font"></select></label>
             <label>Density <select id="ds-density"><option value="compact">Compact</option><option value="regular">Regular</option><option value="roomy">Roomy</option></select></label>
             <label>Text size <input id="ds-size" type="range" min="14" max="22"><span id="ds-size-value"></span></label>
+            <details id="ds-type-more">
+              <summary>Advanced typography</summary>
+              <label>Line height<input id="ds-leading" type="range" min="120" max="190" step="1"><span id="ds-leading-value"></span></label>
+              <label>Letter spacing<input id="ds-tracking" type="range" min="-5" max="20"><span id="ds-tracking-value"></span></label>
+              <label>Heading size<input id="ds-scale" type="range" min="100" max="150"><span id="ds-scale-value"></span></label>
+              <label>Heading weight<input id="ds-weight" type="range" min="500" max="800" step="100"><span id="ds-weight-value"></span></label>
+            </details>
             <label>Corners <input id="ds-radius" type="range" min="0" max="32"><span id="ds-radius-value"></span></label>
           </div>
           <div class="ds-section"><h2>Colors</h2><div id="ds-colors"></div>
@@ -143,6 +150,11 @@
             <button id="ds-browse" aria-haspopup="dialog">Browse library</button>
             <button id="ds-compare" aria-haspopup="dialog">Compare themes</button>
             <button id="ds-preview" hidden aria-pressed="false">Preview page</button>
+          </div>
+          <div id="ds-pagebar" class="ds-tools" hidden>
+            <select id="ds-active-page" aria-label="Active page"></select><small id="ds-project-count"></small>
+            <button id="ds-page-add">+ Page</button>
+            <button id="ds-manage" aria-haspopup="dialog">Pages &amp; components</button>
           </div>
           <div class="ds-toolbar">
             <select id="ds-sample" aria-label="Preview example"><option>Dashboard</option><option>Form</option><option>Components</option></select>
@@ -219,6 +231,31 @@
           <p class="ds-note">Prototype themes use local fonts with system fallbacks. Check focus, controls and charts in your own layout. The text checks cover only the pairs listed here.</p>
         </div>
       </div>
+      <dialog id="ds-project-dialog" aria-labelledby="ds-project-title">
+        <div class="ds-head"><h2 id="ds-project-title">Pages and components</h2><button id="ds-project-close">Close</button></div>
+        <p id="ds-project-status" role="status"></p>
+        <section>
+          <h3>Current page</h3>
+          <div class="ds-tools"><input id="ds-page-name" maxlength="48" aria-label="Page name"><button id="ds-page-rename">Rename</button></div>
+          <div class="ds-tools"><button id="ds-page-earlier">Move earlier</button><button id="ds-page-later">Move later</button>
+            <button id="ds-page-copy">Duplicate page</button><button id="ds-page-remove">Remove page</button></div>
+          <p class="ds-note">All pages share one theme. Undo restores a removed page.</p>
+        </section>
+        <section>
+          <h3>Reusable components</h3>
+          <p>Linked copies share their heading and content across pages. Width and motion stay local to each copy.</p>
+          <label>Block on this page<select id="ds-component-block"></select></label>
+          <div class="ds-tools">
+            <input id="ds-component-name" maxlength="40" aria-label="Component name" placeholder="Component name">
+            <button class="ds-primary" id="ds-component-create">Create component</button>
+            <button id="ds-component-detach" hidden>Detach this copy</button>
+          </div>
+          <p id="ds-component-detail" class="ds-note"></p>
+          <div id="ds-component-items"></div>
+        </section>
+        <div class="ds-tools"><button id="ds-project-demo">Try sample report</button>
+          <span>Replaces the project. Undo brings it back.</span></div>
+      </dialog>
       <dialog id="ds-tokens-dialog" aria-labelledby="ds-tokens-title">
         <div class="ds-head"><h2 id="ds-tokens-title">Token sets</h2><button id="ds-token-close">Close</button></div>
         <p>Save the current colors, type and layout together. Reuse only the values you need across projects.</p>
@@ -247,14 +284,14 @@
           <h2 id="ds-edit-title">Edit block</h2>
           <label>Heading<input id="ds-heading" required maxlength="100"></label>
           <label>Content<textarea id="ds-content" required rows="5" maxlength="600"></textarea></label>
-          <p id="ds-hint" class="ds-note"></p>
+          <p id="ds-link-warning" class="ds-note"></p><p id="ds-hint" class="ds-note"></p>
           <label>Width<select id="ds-span"><option value="wide">Full row</option><option value="two-thirds">Two thirds</option><option value="half">Half row</option><option value="third">One third</option></select></label>
           <div class="ds-tools"><button type="submit" class="ds-primary">Save block</button><button type="button" id="ds-dismiss">Cancel</button></div>
         </form>
       </dialog>
       <dialog id="ds-dialog" aria-labelledby="ds-export-title">
         <div class="ds-head"><h2 id="ds-export-title">Export theme</h2><button id="ds-close">Close</button></div>
-        <label>Format <select id="ds-format"><option value="css">CSS variables</option><option value="json">Theme JSON</option><option value="tokens">Design tokens</option><option value="report">Rendered style report</option><option value="brief">Design prompt</option><option value="project">Project JSON</option><option value="html">Page HTML</option></select></label>
+        <label>Format <select id="ds-format"><option value="css">CSS variables</option><option value="json">Theme JSON</option><option value="tokens">Design tokens</option><option value="report">Rendered style report</option><option value="brief">Design prompt</option><option value="project">Project JSON</option><option value="html">Page HTML</option><option value="site">All pages HTML</option></select></label>
         <p id="ds-help"></p>
         <textarea aria-label="Export content" readonly spellcheck="false"></textarea>
         <div class="ds-tools"><button id="ds-copy">Copy</button><button class="ds-primary" id="ds-download">Download</button><span role="status" id="ds-copied"></span></div>
@@ -363,6 +400,6 @@
   </main>
   <footer class="site-footer"><p>Collibra design suite <span>· Practical guidance for the work you share</span></p><div><a href="#start">Help &amp; installation</a><a href="https://github.com/chadronbryant-collibra/collibra-design-pages">Source &amp; licenses ↗</a></div><p class="caption">Guidance and examples are CC BY 4.0; code is Apache-2.0. Collibra trademarks, restricted assets, and licensed fonts are excluded.</p></footer>
   <noscript><p class="noscript-message">Interactive examples need JavaScript. You can still <a href="https://github.com/chadronbryant-collibra/collibra-design-pages/blob/main/README.md">read installation instructions and the guidance in the public repository</a>.</p></noscript>
-  <script type="module" src="app.js?v=20261214-canvas"></script>
+  <script type="module" src="app.js?v=20261214-projects"></script>
 </body>
 </html>

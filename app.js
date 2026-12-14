@@ -7,8 +7,28 @@ const catalog = {
   tasks: ["Checklist", "Before the session", "Confirm the goal\nTest the form\nShare the prototype", "half"],
   faq: ["Disclosure", "What happens next?", "After the session, share the decisions and send each owner their next step.", "half"],
   steps: ["Steps", "How to get started", "Choose a theme\nArrange the blocks\nExport your page", "wide"],
+  chart: ["Bar chart", "Reviews completed", "January | 12\nFebruary | 18\nMarch | 15", "half"],
+  table: ["Data table", "Review schedule", "Session | Day | Format\nPlanning | Monday | Workshop\nPlayback | Friday | Demo", "wide"],
   group: ["Group", "Project overview"]
 };
+const dataHelp = {
+  chart: "Use 1 to 12 lines like January | 12.5. Enter a label and a nonnegative number on each line.",
+  table: "Start with headers like Session | Day. Add 1 to 20 rows, each with the same 2 to 6 cells separated by |. Fill every cell."
+};
+function dataRows(kind, content) {
+  const rows = content.trim().split(/\r?\n/).map(line => line.split("|").map(cell => cell.trim()));
+  if (kind === "chart") {
+    if (rows.length > 12 || rows.some(([label, value, ...rest]) =>
+      !label || rest.length || !/^\d+(?:\.\d+)?$/.test(value) || !Number.isFinite(Number(value)))) {
+      throw new Error(dataHelp.chart);
+    }
+  } else {
+    const width = rows[0].length;
+    if (rows.length < 2 || rows.length > 21 || width < 2 || width > 6 ||
+        rows.some(row => row.length !== width || row.some(cell => !cell))) throw new Error(dataHelp.table);
+  }
+  return rows;
+}
 const maxBlocks = 24;
 const motions = { fade: "Fade in", rise: "Rise", slide: "Slide in" };
 function newBlock(kind) {
@@ -34,18 +54,24 @@ export function parseLayout(blocks) {
       const group = b?.kind === "group";
       const fields = ["kind", "heading", group ? "children" : "content", "span"];
       const hasMotion = b && Object.hasOwn(b, "motion");
-      if (!b || Object.keys(b).length !== fields.length + Number(hasMotion) || !fields.every(k => Object.hasOwn(b, k)) ||
+      const linked = b && Object.hasOwn(b, "component");
+      if (linked && (group || typeof b.component !== "string" || !/^[A-Za-z][A-Za-z0-9 _-]{0,39}$/.test(b.component) ||
+          b.component.endsWith(" "))) throw new Error("Check the component name. Only individual blocks can be linked.");
+      if (!b || Object.keys(b).length !== fields.length + Number(hasMotion) + Number(linked) ||
+          !fields.every(k => Object.hasOwn(b, k)) ||
           (hasMotion && (typeof b.motion !== "string" || !Object.hasOwn(motions, b.motion))) ||
           typeof b.kind !== "string" || !Object.hasOwn(catalog, b.kind) || !validText(b.heading, 100) ||
           (!group && !validText(b.content, 600)) || !["half", "wide", "third", "two-thirds"].includes(b.span)) {
         throw new Error("Check the block type, heading, content, width and motion.");
       }
       if (group && depth >= 2) throw new Error("Use up to two levels of groups.");
+      if (Object.hasOwn(dataHelp, b.kind)) dataRows(b.kind, b.content);
       const block = { kind: b.kind, heading: b.heading };
       if (group) block.children = parseList(b.children, depth + 1);
       else block.content = b.content;
       block.span = b.span;
       if (hasMotion) block.motion = b.motion;
+      if (linked) block.component = b.component;
       return block;
     });
   }
@@ -173,8 +199,8 @@ const pageCSS = [
   ".ds-third{grid-column:span 2}",
   ".ds-two-thirds{grid-column:span 4}",
   ".ds-body{flex:1;box-sizing:border-box;background:var(--ds-paper);color:var(--ds-ink);border-radius:var(--ds-radius);padding:1.3em}",
-  ".ds-body h2,.ds-body p{margin:0;color:inherit;letter-spacing:normal;font-family:inherit;font-size:1em;font-weight:inherit;line-height:1.45;white-space:pre-line}",
-  ".ds-body h2,.ds-body summary{font-weight:700;font-size:1.12em;line-height:1.25}",
+  ".ds-body h2,.ds-body p{margin:0;color:inherit;letter-spacing:var(--ds-tracking);font-family:inherit;font-size:1em;font-weight:inherit;line-height:var(--ds-leading);white-space:pre-line}",
+  ".ds-body h2,.ds-body summary{font-weight:var(--ds-weight);font-size:var(--ds-scale);line-height:1.25}",
   ".ds-body summary{cursor:pointer;color:var(--ds-link)}",
   ".ds-body summary:focus-visible,.ds-body input:focus-visible{outline:3px solid var(--ds-ink);outline-offset:3px}",
   ".ds-body p,.ds-body ol{margin:.65em 0 0}",
@@ -182,10 +208,20 @@ const pageCSS = [
   ".ds-body input{accent-color:var(--ds-link);margin:0;flex-shrink:0}",
   ".ds-body input:checked+span{text-decoration:line-through}",
   ".ds-intro{background:var(--ds-action);color:var(--ds-label);padding:2.1em 1.6em}",
-  ".ds-intro h2{font-size:clamp(1.5em,5cqw,3em);letter-spacing:-.035em;line-height:1.1}",
+  ".ds-intro h2{font-size:clamp(1.5em,5cqw,3em);letter-spacing:calc(-.035em + var(--ds-tracking));line-height:1.1}",
   ".ds-intro p{max-width:48ch}",
   ".ds-note-block{background:var(--ds-tint)}",
   ".ds-metric p{color:var(--ds-link);font-size:2em;font-weight:700;line-height:1.1;margin-top:.35em}",
+  ".ds-chart dl{margin:1em 0 0}",
+  ".ds-chart dl>div{display:flex;flex-wrap:wrap;gap:.3em .8em;align-items:baseline;margin-top:.75em}",
+  ".ds-chart dd{margin:0 0 0 auto;font-weight:700;font-variant-numeric:tabular-nums}",
+  ".ds-chart .ds-bar{flex-basis:100%;height:.65em;border-radius:var(--ds-radius);overflow:hidden;background:var(--ds-tint)}",
+  ".ds-chart .ds-bar span{display:block;height:100%;background:var(--ds-action)}",
+  ".ds-table-scroll{overflow:auto;margin-top:1em}",
+  ".ds-table-scroll:focus-visible{outline:3px solid var(--ds-ink);outline-offset:3px}",
+  ".ds-table table{width:100%;border-collapse:collapse;font:inherit;color:inherit}",
+  ".ds-table th,.ds-table td{text-align:start;vertical-align:top;padding:.6em;min-width:5em;border-bottom:1px solid var(--ds-tint)}",
+  ".ds-table thead{background:var(--ds-tint)}",
   "@media screen and (prefers-reduced-motion:no-preference){",
   "@keyframes ds-fade{from{opacity:0}}",
   "@keyframes ds-rise{from{opacity:0;transform:translateY(8px)}}",
@@ -197,13 +233,51 @@ const pageCSS = [
   "@container(max-width:36rem){.ds-page,.ds-children{grid-template-columns:minmax(0,1fr)}.ds-unit{grid-column:1/-1}.ds-page{padding:3cqw}.ds-body{padding:1em}}"
 ].join("\n");
 
+function dataContent(make, { kind, content, heading }) {
+  const rows = dataRows(kind, content);
+  if (kind === "chart") {
+    const list = make("dl");
+    const max = Math.max(...rows.map(row => Number(row[1])));
+    for (const [label, value] of rows) {
+      const row = make("div"), track = make("dd"), bar = make("span");
+      track.className = "ds-bar";
+      track.setAttribute("aria-hidden", "true");
+      bar.style.width = (max ? Number(value) / max * 100 : 0) + "%";
+      track.append(bar);
+      row.append(make("dt", label), make("dd", value), track);
+      list.append(row);
+    }
+    return list;
+  }
+  const scroll = make("div");
+  scroll.className = "ds-table-scroll";
+  scroll.tabIndex = 0;
+  scroll.setAttribute("role", "region");
+  scroll.setAttribute("aria-label", heading);
+  const table = make("table"), head = make("thead"), body = make("tbody");
+  table.setAttribute("aria-label", heading);
+  rows.forEach((values, i) => {
+    const row = make("tr");
+    for (const value of values) {
+      const cell = make(i ? "td" : "th", value);
+      if (!i) cell.scope = "col";
+      row.append(cell);
+    }
+    (i ? body : head).append(row);
+  });
+  table.append(head, body);
+  scroll.append(table);
+  return scroll;
+}
+
 function blockContent(make, block) {
   const { kind, heading, content } = block;
   const body = make(kind === "faq" ? "details" : "section");
   body.className = "ds-body ds-" + (kind === "note" ? "note-block" : kind);
   body.append(make(kind === "faq" ? "summary" : "h2", heading));
   if (kind === "group") return body;
-  if (kind === "tasks" || kind === "steps") {
+  if (Object.hasOwn(dataHelp, kind)) body.append(dataContent(make, block));
+  else if (kind === "tasks" || kind === "steps") {
     const list = make(kind === "steps" ? "ol" : "div");
     for (const line of content.split("\n").filter(line => line.trim())) {
       if (kind === "steps") list.append(make("li", line));
@@ -238,16 +312,21 @@ export function initComposer(get, make, read, change) {
   replay.hidden = true;
   get("preview").after(replay);
   const motionAllowed = matchMedia("(prefers-reduced-motion: no-preference)");
+  get("content").setAttribute("aria-describedby", "ds-hint");
+  get("hint").setAttribute("role", "status");
   function edit(path) {
     editing = path;
     const block = blockAt(read(), path);
     get("edit-title").textContent = "Edit " + catalog[block.kind][0].toLowerCase();
+    get("link-warning").textContent = block.component ?
+      "Editing " + block.component + " updates its heading and content on every linked page." : "";
     get("heading").value = block.heading;
     get("span").value = block.span;
     get("content").disabled = get("content").closest("label").hidden = block.kind === "group";
     get("content").value = block.content ?? "";
     motion.value = block.motion ?? "";
-    get("hint").textContent = ["steps","tasks"].includes(block.kind) ? "Use one line per item." : "";
+    get("content").removeAttribute("aria-invalid");
+    get("hint").textContent = dataHelp[block.kind] ?? (["steps","tasks"].includes(block.kind) ? "Use one line per item." : "");
     dialog.showModal();
     get("heading").select();
   }
@@ -260,6 +339,15 @@ export function initComposer(get, make, read, change) {
     if (!heading || (!block.children && !content)) {
       get("hint").textContent = block.children ? "Enter a heading." : "Enter both a heading and content.";
       return;
+    }
+    if (Object.hasOwn(dataHelp, block.kind)) {
+      try { dataRows(block.kind, content); }
+      catch (error) {
+        get("hint").textContent = "Check the data. " + error.message;
+        get("content").setAttribute("aria-invalid", "true");
+        get("content").focus();
+        return;
+      }
     }
     block.heading = heading;
     if (!block.children) block.content = content;
@@ -435,25 +523,50 @@ export function initComposer(get, make, read, change) {
     render();
     if (!replay.hidden) markMotion(page);
   };
-  function layoutElement() {
+  function layoutElement(blocks = read()) {
     const grid = make("div");
     grid.className = "ds-page";
-    grid.append(...units(read(), [], false));
+    grid.append(...units(blocks, [], false));
     return grid;
   }
-  function html(css) {
+  function html(css, pages) {
     const main = make("main");
     main.className = "design-theme";
-    const grid = layoutElement();
-    markMotion(grid);
-    main.append(grid);
+    if (pages) {
+      const nav = make("nav");
+      nav.id = "pages";
+      nav.setAttribute("aria-label", "Pages");
+      main.append(nav);
+      pages.forEach(({ name, blocks }, i) => {
+        const section = make("section"), link = make("a", name), back = make("a", "All pages");
+        section.id = "page-" + (i + 1);
+        section.tabIndex = -1;
+        link.href = "#" + section.id;
+        back.href = "#pages";
+        nav.append(link);
+        const layout = parseLayout(blocks);
+        const grid = layoutElement(layout);
+        markMotion(grid, layout);
+        section.append(make("h1", name), grid, back);
+        main.append(section);
+      });
+      css += "\n#pages{display:flex;flex-wrap:wrap;gap:var(--ds-space);padding:var(--ds-space);background:var(--ds-paper)}" +
+        "main>section{padding-block:var(--ds-space);overflow-wrap:anywhere}" +
+        "main>section>h1{margin:0 var(--ds-space);font-size:1.6em}" +
+        "main>section>a{margin-inline:var(--ds-space);display:inline-block;padding:.5em}" +
+        "main a{color:var(--ds-link);background:var(--ds-paper);overflow-wrap:anywhere}";
+    } else {
+      const grid = layoutElement();
+      markMotion(grid);
+      main.append(grid);
+    }
     const head = make("head");
     const meta = make("meta");
     meta.setAttribute("charset", "utf-8");
     const viewport = make("meta");
     viewport.name = "viewport";
     viewport.content = "width=device-width,initial-scale=1";
-    head.append(meta, viewport, make("title", read()[0].heading),
+    head.append(meta, viewport, make("title", pages?.[0]?.name ?? read()[0].heading),
       make("style", css + "\nbody{margin:0}.design-theme{container-type:inline-size;min-height:100vh}\n" + pageCSS));
     return '<!doctype html>\n<html lang="en">' + head.outerHTML + "<body>" + main.outerHTML + "</body></html>";
   }
@@ -485,6 +598,14 @@ export function parseLibrary(text, existing, parseLayout, rejectDuplicateJsonKey
   if (!data.items.length || existing.length + data.items.length > 12) {
     throw new Error("Use 1 to 12 layouts in total.");
   }
+  // Collections travel between projects. Detach only the newly validated copy.
+  function detach(blocks) {
+    for (const block of blocks) {
+      delete block.component;
+      if (block.children) detach(block.children);
+    }
+    return blocks;
+  }
   const names = new Set();
   const merged = [...existing, ...data.items].map(item => {
     const name = typeof item?.name === "string" ? item.name.trim() : "";
@@ -494,7 +615,7 @@ export function parseLibrary(text, existing, parseLayout, rejectDuplicateJsonKey
     const key = name.normalize("NFKC").toLowerCase();
     if (names.has(key)) throw new Error("Give every saved layout a different name.");
     names.add(key);
-    return { name, blocks: parseLayout(item.blocks) };
+    return { name, blocks: detach(parseLayout(item.blocks)) };
   });
   // An accepted collection must also fit a round trip through Export.
   encodeLibrary(merged);
@@ -511,6 +632,8 @@ export function libraryCatalog() {
     ["Text", block("text", "About this project", "We are testing a simpler way for readers to find the right guide.")],
     ["Checklist", block("tasks", "Ready to share", "Review the copy\nCheck the links\nTest on mobile", "half")],
     ["Disclosure", block("faq", "Can I change my answer?", "Reopen your response and choose Edit.", "half")],
+    ["Bar chart", block("chart", "Guides by stage", "Drafted | 16\nEdited | 12\nReviewed | 8", "half")],
+    ["Data table", block("table", "Guide review plan", "Stage | Count | Next step\nEdited | 12 | Review copy\nReviewed | 8 | Check links")],
     ["Steps", block("steps", "Request a review", "Choose a reviewer\nShare your draft\nAgree on a deadline")]
   ];
   const starters = [
@@ -557,8 +680,11 @@ export function libraryCatalog() {
       ], "half")
     ]]
   ];
-  // See both Studio source reviews in docs/research for the decisions behind these cards.
+  // See the Studio source reviews in docs/research for the decisions behind these cards.
   const sources = [
+    ["Primer", "Typography roles", "Primer pairs font size with weight and line height for each text role. Studio uses a shared type scale. Compare the banner heading and body copy on mobile.", "https://primer.style/product/primitives/typography/"],
+    ["Mantine", "Bar charts", "Mantine distinguishes regular and stacked charts. Studio shows one series with each value beside its label so readers can compare counts without hovering.", "https://mantine.dev/charts/bar-chart/"],
+    ["PatternFly", "Table structure", "PatternFly separates column headers from data cells. Studio turns the first row into native headers and keeps the table scrollable on narrow screens.", "https://www.patternfly.org/components/table/"],
     ["Gutenberg", "Nested blocks", "WordPress templates prefill a container. Studio uses editable groups up to two levels deep. Change one metric inside a group while keeping the rest together.", "https://developer.wordpress.org/block-editor/how-to-guides/block-tutorial/nested-blocks-inner-blocks/"],
     ["USWDS", "Responsive grid", "The US Web Design System divides a grid into twelve columns. Studio uses a smaller set of widths. Pair one third with two thirds and check the mobile stack.", "https://designsystem.digital.gov/utilities/layout-grid/"],
     ["Fluent 2", "Semantic tokens", "Fluent separates raw values from their roles. Studio keeps the action color and label color editable by purpose, even when they share a palette.", "https://fluent2.microsoft.design/design-tokens"],
@@ -618,6 +744,10 @@ const libraryStyles = `
 #ds-lib-results .lib-mini .wide { grid-column:1/-1; }
 #ds-lib-results .lib-mini .intro { background:var(--ds-action); color:var(--ds-label); }
 #ds-lib-results .lib-mini .note { background:var(--ds-tint); border-inline-start:.25rem solid var(--ds-link); }
+#ds-lib-results .lib-mini .chart::before { background:var(--ds-link); width:80%; height:.45rem; }
+#ds-lib-results .lib-mini .chart::after { background:var(--ds-link); width:55%; height:.45rem; opacity:1; }
+#ds-lib-results .lib-mini .table::before { background:var(--ds-tint); width:100%; height:.75rem; }
+#ds-lib-results .lib-mini .table::after { width:100%; height:.1rem; box-shadow:0 .42rem currentColor,0 .84rem currentColor; }
 #ds-lib-results .lib-mini .metric::after { height:.7rem; width:28%; background:var(--ds-link); opacity:1; }
 #ds-lib-results .lib-mini :is(.tasks,.steps)::after { box-shadow:0 .32rem currentColor; border-inline-start:.32rem solid var(--ds-link); }
 #ds-lib-results .lib-mini .faq { color:var(--ds-link); flex-direction:row; justify-content:space-between; align-items:center; }
@@ -674,7 +804,7 @@ export function initLibrary({root, get, make, readBlocks, applyBlocks, parseLayo
   const upload = make("label", "Import JSON");
   upload.htmlFor = file.id;
   tools.append(make("summary", "Save, import or export my layouts"),
-    make("p", "Save up to 12 layouts in this tab. Export before reloading to keep the text and blocks. Imports add layouts without changing your page. Maximum 256 KiB."),
+    make("p", "Save up to 12 layouts in this tab. Saved blocks are independent copies. Export before reloading to keep them. Imports add layouts without changing your page. Maximum 256 KiB."),
     row(name, save), row(upload, file, download));
   top.append(row(field("h2", "title", "Design library"), close),
     field("p", "help", "Insert adds blocks at the end. Use layout replaces your page and keeps your theme. Undo restores the previous page."),
@@ -845,7 +975,7 @@ const comparisonCSS = `
 .ds-compare-meta .ds-low { color: var(--navy); text-decoration: underline }
 .ds-compare-frame {
   container-type: inline-size; background: var(--ds-canvas); color: var(--ds-ink);
-  font: var(--ds-size)/1.45 var(--ds-font); border-radius: var(--ds-radius);
+  font: var(--ds-size)/var(--ds-leading) var(--ds-font); letter-spacing:var(--ds-tracking); border-radius: var(--ds-radius);
 }
 .ds-compare-switch { display: none }
 @media(max-width: 46rem) {
@@ -1151,7 +1281,8 @@ export function initGenerator({root, get, make, readTheme, applyTheme, describe,
     draft = generateTheme({
       seed: picker.value, mode: mode.value, strategy: strategy.value, strength: strength.input.valueAsNumber
     }, {
-      ...presets.iris.values, font: font.value, density: density.value, radius: radius.input.valueAsNumber, size: readTheme().size
+      ...presets.iris.values, font: font.value, density: density.value, radius: radius.input.valueAsNumber, size: readTheme().size,
+      leading: readTheme().leading, tracking: readTheme().tracking, scale: readTheme().scale, weight: readTheme().weight
     }, contrast, minimum);
     const report = describe(draft);
     for (const [key, value] of Object.entries(report.variables)) sample.style.setProperty("--ds-" + key, value);
@@ -1197,7 +1328,7 @@ export function initGenerator({root, get, make, readTheme, applyTheme, describe,
 // Selection lives outside the project. Each finished gesture commits one change.
 const canvasWidths = { third: 2, half: 3, "two-thirds": 4, wide: 6 };
 const canvasNames = { intro:"Banner", group:"Group", text:"Text", note:"Callout", steps:"Steps",
-  metric:"Metric", faq:"Disclosure", tasks:"Checklist" };
+  metric:"Metric", chart:"Bar chart", table:"Data table", faq:"Disclosure", tasks:"Checklist" };
 
 export function canvasLayers(blocks, prefix = "") {
   return blocks.flatMap((block, index) => {
@@ -1298,7 +1429,7 @@ export function initCanvas({root, get, make, readBlocks, applyBlocks, parseLayou
     el.append(handle);
     for (const row of list.children) row.setAttribute("aria-pressed", String(row.value === path));
     get("layer-title").textContent = item.block.heading;
-    get("layer-type").textContent = canvasNames[item.block.kind];
+    get("layer-type").textContent = canvasNames[item.block.kind] + (item.block.component ? " / Linked to " + item.block.component : "");
     get("unwrap").hidden = !item.block.children;
     showWidth(item.block.span);
     const tools = el.querySelector(":scope > .ds-block-tools");
@@ -1372,7 +1503,9 @@ export function tokenCodec({describe, parse, presets, colorRoles, fonts, density
       const components = theme[k].slice(1).match(/../g).map(h => parseInt(h,16)/255);
       color[k] = { $type:"color", $value:{colorSpace:"srgb", components} };
     }
-    return { color, type:{ family:{ $type:"fontFamily", $value:family(theme) }, size:dimension(theme.size) },
+    return { color, type:{ family:{ $type:"fontFamily", $value:family(theme) }, size:dimension(theme.size),
+      leading:{$type:"number",$value:theme.leading/100}, tracking:dimension(theme.tracking/10),
+      scale:{$type:"number",$value:theme.scale/100}, weight:{$type:"fontWeight",$value:theme.weight} },
       layout:{ radius:dimension(theme.radius), space:dimension(density[theme.density]) } };
   }
   function decode(raw) {
@@ -1386,10 +1519,10 @@ export function tokenCodec({describe, parse, presets, colorRoles, fonts, density
       if (node.$type !== type) fail();
       return node.$value;
     };
-    function pixels(node) {
+    function pixels(node, fractional = false) {
       const value = typed(node, "dimension");
       exact(value, ["unit","value"]);
-      if (value.unit !== "px" || !Number.isInteger(value.value)) fail();
+      if (value.unit !== "px" || !Number.isFinite(value.value) || (!fractional && !Number.isInteger(value.value))) fail();
       return value.value;
     }
     if (typeof raw !== "string" || new TextEncoder().encode(raw).length > 32768) fail();
@@ -1397,7 +1530,8 @@ export function tokenCodec({describe, parse, presets, colorRoles, fonts, density
     try { rejectDuplicateJsonKeys(raw); doc = JSON.parse(raw); } catch { fail(); }
     exact(doc, ["color","type","layout"]);
     exact(doc.color, keys);
-    exact(doc.type, ["family","size"]);
+    const advanced = Object.hasOwn(doc.type ?? {}, "leading");
+    exact(doc.type, advanced ? ["family","size","leading","tracking","scale","weight"] : ["family","size"]);
     exact(doc.layout, ["space","radius"]);
     const result = { ...base };
     for (const k of keys) {
@@ -1410,6 +1544,17 @@ export function tokenCodec({describe, parse, presets, colorRoles, fonts, density
     const stack = typed(doc.type.family,"fontFamily");
     result.font = Object.keys(fonts).find(font => JSON.stringify(family({...base,font})) === JSON.stringify(stack));
     result.size = pixels(doc.type.size);
+    if (advanced) {
+      const scaled = (n,factor) => {
+        const value = Math.round(n * factor);
+        if (!Number.isFinite(n) || value / factor !== n) fail();
+        return value;
+      };
+      result.leading = scaled(typed(doc.type.leading,"number"),100);
+      result.scale = scaled(typed(doc.type.scale,"number"),100);
+      result.tracking = scaled(pixels(doc.type.tracking,true),10);
+      result.weight = typed(doc.type.weight,"fontWeight");
+    }
     result.radius = pixels(doc.layout.radius);
     const space = pixels(doc.layout.space);
     result.density = Object.keys(density).find(key => density[key] === space);
@@ -1420,8 +1565,8 @@ export function tokenCodec({describe, parse, presets, colorRoles, fonts, density
 
 export function initTokenSets({get, make, codec, colorRoles, readTheme, applyTheme, describe}) {
   const dialog = get("tokens-dialog"), name = get("token-name"), picker = get("token-sets");
-  const saved = new Map(), groups = { Colors: Object.keys(colorRoles), Typography:["font","size"], Layout:["radius","density"] };
-  const labels = { ...colorRoles, font:"Typeface", size:"Text size", radius:"Corners", density:"Spacing" };
+  const saved = new Map(), groups = { Colors: Object.keys(colorRoles), Typography:["font","size","leading","tracking","scale","weight"], Layout:["radius","density"] };
+  const labels = { ...colorRoles, font:"Typeface", size:"Text size", leading:"Line height", tracking:"Letter spacing", scale:"Heading size", weight:"Heading weight", radius:"Corners", density:"Spacing" };
   const status = message => { get("token-status").textContent = message; };
   const current = () => saved.get(picker.value);
   const checks = () => [...get("token-list").querySelectorAll("input:checked")];
@@ -1522,6 +1667,196 @@ export function initTokenSets({get, make, codec, colorRoles, readTheme, applyThe
   return { open() { status(""); render(); dialog.showModal(); name.focus(); } };
 }
 
+// The project owns the links. Its pages keep ordinary blocks, so each can stand alone.
+export function projectModel(parseLayout) {
+  const maxPages = 8;
+  const leaves = blocks => blocks.flatMap(b => b.children ? leaves(b.children) : [b]);
+  const all = book => book.pages.flatMap(page => leaves(page.blocks));
+  const components = book => new Map(all(book).filter(b => b.component).map(b => [b.component,b]));
+  const signature = b => JSON.stringify([b.kind,b.heading,b.content]);
+  function pageName(name) {
+    if (typeof name !== "string" || !name.trim() || name.length > 48 || /[\u0000-\u001f\u007f]/.test(name)) {
+      throw new Error("Use a page name of 1 to 48 characters.");
+    }
+    return name.trim();
+  }
+  function read(data) {
+    if (data?.studio === 1 && Object.keys(data).length === 3 && Object.hasOwn(data,"theme")) {
+      data = {studio:2,theme:data.theme,active:0,pages:[{name:"Page 1",blocks:data.blocks}]};
+    }
+    if (data?.studio !== 2 || Object.keys(data).length !== 4 || !Object.hasOwn(data,"theme") ||
+        !Array.isArray(data.pages) || !data.pages.length || data.pages.length > maxPages ||
+        !Number.isInteger(data.active) || data.active < 0 || data.active >= data.pages.length) {
+      throw new Error("Choose a valid Studio project with 1 to 8 pages.");
+    }
+    const names = new Set(), links = new Map();
+    const pages = data.pages.map(page => {
+      if (!page || Object.keys(page).length !== 2) throw new Error("Check the page name and blocks.");
+      const name = pageName(page.name), key = name.normalize("NFKC").toLowerCase();
+      if (names.has(key)) throw new Error("Give each page a different name.");
+      names.add(key);
+      const blocks = parseLayout(page.blocks);
+      for (const b of leaves(blocks)) {
+        if (!b.component) continue;
+        const prior = links.get(b.component.toLowerCase());
+        if (prior && (prior.component !== b.component || signature(prior) !== signature(b))) {
+          throw new Error("Linked blocks must have matching names, types and content.");
+        }
+        links.set(b.component.toLowerCase(),b);
+      }
+      return {name,blocks};
+    });
+    return {pages,active:data.active};
+  }
+  const validate = book => read({studio:2,theme:null,...book});
+  function encode(book,theme) {
+    if (book.pages.length === 1 && book.pages[0].name === "Page 1" && !components(book).size) {
+      return {studio:1,theme,blocks:book.pages[0].blocks};
+    }
+    return {studio:2,theme,...book};
+  }
+  function replace(book, layout) {
+    const original = components(book), updates = new Map();
+    const blocks = parseLayout(layout);
+    for (const b of leaves(blocks)) {
+      const old = original.get(b.component);
+      if (old && signature(old) !== signature(b)) {
+        if (old.kind !== b.kind || (updates.has(b.component) && signature(updates.get(b.component)) !== signature(b))) {
+          throw new Error("Conflicting edits to one component.");
+        }
+        updates.set(b.component,b);
+      }
+    }
+    const pages = book.pages.map((page,i) => i === book.active ? {...page,blocks} : page);
+    // Copy only the affected pages. History retains references to the originals.
+    if (updates.size) for (const [index,page] of pages.entries()) {
+      if (!leaves(page.blocks).some(b => updates.has(b.component))) continue;
+      const copy = parseLayout(page.blocks);
+      for (const b of leaves(copy)) {
+        const source = updates.get(b.component);
+        if (source) { b.heading = source.heading; b.content = source.content; }
+      }
+      pages[index] = {...page,blocks:copy};
+    }
+    return {...book,pages};
+  }
+  function edit(book, action, value) {
+    let {active} = book;
+    const pages = book.pages.slice(), current = pages[active];
+    if (action === "add" || action === "copy") {
+      if (pages.length >= maxPages) throw new Error("Use up to eight pages per project.");
+      let n = 1;
+      while (pages.some(p => p.name.normalize("NFKC").toLowerCase() === "page " + n)) n++;
+      const name = "Page " + n;
+      pages.splice(++active,0,{name,blocks:action === "copy" ? current.blocks :
+        [{kind:"intro",heading:name,content:"Add your first section.",span:"wide"}]});
+    } else if (action === "remove" && pages.length > 1) {
+      pages.splice(active,1);
+      active = Math.min(active,pages.length - 1);
+    } else if (action === "rename") pages[active] = {...current,name:pageName(value)};
+    else if (action === "earlier" || action === "later") {
+      const to = active + (action === "earlier" ? -1 : 1);
+      if (!pages[to]) throw new Error("This page cannot move any farther.");
+      [pages[active],pages[to]] = [pages[to],pages[active]];
+      active = to;
+    } else throw new Error("Keep at least one page.");
+    return validate({pages,active});
+  }
+  function link(book, action, index, name) {
+    const blocks = parseLayout(book.pages[book.active].blocks);
+    const block = leaves(blocks)[index], bank = components(book);
+    if (action === "insert" && bank.has(name)) blocks.push({...bank.get(name)});
+    else if (action === "detach" && block?.component) delete block.component;
+    else if (action === "create" && block && !block.component) {
+      if (!/^[A-Za-z][A-Za-z0-9 _-]{0,39}$/.test(name) || name !== name.trim()) {
+        throw new Error("Start with a letter. Use up to 40 letters, numbers, spaces, underscores or hyphens.");
+      }
+      if ([...bank.keys()].some(k => k.toLowerCase() === name.toLowerCase())) throw new Error("That name is already in use.");
+      block.component = name;
+    } else throw new Error("Select a valid block or component.");
+    return replace(book,blocks);
+  }
+  return {read,encode,edit,replace,link,components,leaves,all,maxPages};
+}
+
+export function initProjects({get,make,model,readBook,applyBook,switchPage}) {
+  const dialog = get("project-dialog"), page = get("active-page"), name = get("page-name");
+  const choice = get("component-block"), input = get("component-name");
+  const note = text => { get("project-status").textContent = text; };
+  const active = () => readBook().pages[readBook().active];
+  function selection() {
+    const b = model.leaves(active().blocks)[Number(choice.value)];
+    get("component-create").hidden = input.hidden = !!b.component;
+    get("component-detach").hidden = !b.component;
+    get("component-detail").textContent = b.component ? "Linked to " + b.component + ". Detach to edit only this copy." : "";
+  }
+  function populate() {
+    const book = readBook(), blocks = model.leaves(active().blocks);
+    name.value = active().name;
+    for (const [key,disabled] of Object.entries({remove:book.pages.length === 1,copy:book.pages.length === model.maxPages,
+      earlier:book.active === 0,later:book.active === book.pages.length - 1})) get("page-" + key).disabled = disabled;
+    choice.replaceChildren(...blocks.map((b,i) => new Option((i+1) + ". " + b.heading,i)));
+    const target = get("page").querySelector(".ds-selected");
+    if (target && !target.querySelector(".ds-children")) {
+      choice.selectedIndex = [...get("page").querySelectorAll("[data-path]")].filter(el => !el.querySelector(".ds-children")).indexOf(target);
+    }
+    input.value = "";
+    selection();
+    const items = get("component-items");
+    const members = model.all(book);
+    items.replaceChildren(...[...model.components(book)].map(([key,b]) => {
+      const row = make("div"), text = make("div"), insert = make("button","Insert");
+      const count = members.filter(item => item.component === key).length;
+      text.append(make("strong",key),make("small",b.heading + " / " + count + (count === 1 ? " instance" : " instances")));
+      insert.setAttribute("aria-label","Insert " + key);
+      insert.onclick = () => update(() => model.link(readBook(),"insert",null,key));
+      row.append(text,insert);
+      return row;
+    }));
+    if (!items.children.length) items.append(make("p","Create a component from a block on this page to reuse it elsewhere."));
+  }
+  function sync() {
+    const book = readBook();
+    page.replaceChildren(...book.pages.map((p,i) => new Option((i+1) + ". " + p.name,i)));
+    page.selectedIndex = book.active;
+    get("page-add").disabled = book.pages.length === model.maxPages;
+    get("project-count").textContent = (book.active+1) + " / " + book.pages.length;
+  }
+  function update(fn) {
+    try {
+      applyBook(fn());
+      if (dialog.open) dialog.close();
+    } catch (e) { note(e.message); }
+  }
+  function open() { populate(); note(""); dialog.showModal(); dialog.scrollTop = 0; }
+  page.onchange = () => switchPage(page.selectedIndex);
+  choice.onchange = selection;
+  get("manage").onclick = open;
+  get("project-demo").onclick = () => update(() => model.read(reportExample()));
+  get("project-close").onclick = () => dialog.close();
+  for (const key of ["rename","add","copy","remove","earlier","later"]) {
+    get("page-" + key).onclick = () => update(() => model.edit(readBook(),key,name.value));
+  }
+  for (const key of ["create","detach"]) {
+    get("component-" + key).onclick = () => update(() => model.link(readBook(),key,Number(choice.value),input.value.trim()));
+  }
+  return {sync,open};
+}
+
+export function reportExample() {
+  const shared = {kind:"note",component:"Review date",heading:"Next review",content:"Bring one question to the Friday workshop.",span:"wide"};
+  return {studio:2,active:0,theme:null,pages:[
+    {name:"Overview",blocks:[
+      {kind:"intro",heading:"Launch readiness",content:"See what is ready and what needs one more review.",span:"wide"},
+      {kind:"chart",heading:"Guides ready by team",content:"Product | 18\nSupport | 12\nOperations | 9",span:"two-thirds"},
+      {kind:"metric",heading:"Ready to publish",content:"39 of 48",span:"third"}, shared]},
+    {name:"Team detail",blocks:[
+      {kind:"table",heading:"Editorial queue",content:"Team | Ready | In review\nProduct | 18 | 2\nSupport | 12 | 3\nOperations | 9 | 4",span:"wide"},
+      {kind:"tasks",heading:"Before publishing",content:"Resolve comments\nCheck links\nReview on mobile",span:"half"},
+      {...shared,span:"half"}]}
+  ]};
+}
+
 // Shared by the brief and theme importers.
 export function rejectDuplicateJsonKeys(text) {
   let index = 0;
@@ -1581,6 +1916,7 @@ export const colorRoles = {
   canvas: "Canvas", paper: "Surface", ink: "Text", link: "Emphasis",
   action: "Button", label: "Button text", tint: "Status fill"
 };
+const typeDefaults = { leading:145, tracking:0, scale:112, weight:700 };
 const fonts = { system: "System", display: "Brand display", serif: "Serif", mono: "Monospace" };
 const density = { compact: 12, regular: 18, roomy: 24 };
 const isColor = value => typeof value === "string" && /^#[a-f\d]{6}$/i.test(value);
@@ -1602,7 +1938,7 @@ export function studioModel(tokens) {
   };
   const presets = {};
   function add(id, name, family, palette, font = "system", corners = parseInt(radius.scale.value, 10)) {
-    const values = { schema: 1, tokens: tokens.meta.tokens_version, preset: id, font, radius: corners, density: "regular", size: 16 };
+    const values = { schema: 1, tokens: tokens.meta.tokens_version, preset: id, font, radius: corners, density: "regular", size: 16, ...typeDefaults };
     const sources = {};
     Object.keys(colorRoles).forEach((key, i) => {
       const entry = palette[i];
@@ -1626,7 +1962,10 @@ export function studioModel(tokens) {
     if (typeof v?.preset !== "string" || !Object.hasOwn(presets, v.preset)) fail();
     const base = presets[v.preset].values;
     const integer = (n, low, high) => Number.isInteger(n) && low <= n && n <= high;
-    if (Object.keys(v).length !== Object.keys(base).length || v.schema !== 1 || v.tokens !== base.tokens ||
+    // Projects and theme files created before the extended type controls.
+    v = { ...typeDefaults, ...v };
+    if (!integer(v.leading,120,190) || !integer(v.tracking,-5,20) || !integer(v.scale,100,150) ||
+        ![500,600,700,800].includes(v.weight) || Object.keys(v).length !== Object.keys(base).length || v.schema !== 1 || v.tokens !== base.tokens ||
         typeof v.font !== "string" || !Object.hasOwn(fonts, v.font) ||
         typeof v.density !== "string" || !Object.hasOwn(density, v.density) ||
         !integer(v.radius, 0, 32) || !integer(v.size, 14, 22) ||
@@ -1644,7 +1983,8 @@ export function studioModel(tokens) {
     if (v.font === "display") sourceIds.font = type.family.display.id;
     if (v.font === "system") sourceIds.font = operational_fallbacks.web_font.id;
     const variables = Object.fromEntries(Object.keys(colorRoles).map(k => [k, v[k]]));
-    Object.assign(variables, { font: fontStack[v.font], radius: v.radius + "px", space: density[v.density] + "px", size: v.size + "px" });
+    Object.assign(variables, { font: fontStack[v.font], radius: v.radius + "px", space: density[v.density] + "px", size: v.size + "px",
+      leading: String(v.leading / 100), tracking: v.tracking / 10 + "px", scale: v.scale / 100 + "em", weight: String(v.weight) });
     const checks = [["ink","paper"], ["ink","canvas"], ["ink","tint"], ["link","paper"], ["label","action"]].map(([front, back]) => {
       const ratio = contrast(v[front], v[back]);
       return { pair: colorRoles[front] + " on " + colorRoles[back].toLowerCase(), ratio, minimum, pass: ratio >= minimum };
@@ -1652,7 +1992,7 @@ export function studioModel(tokens) {
     const warning = checks.some(c => !c.pass) ? " Check failing text pairs before use." : "";
     const css = "/* " + name + " | Prototype | tokens " + v.tokens + "." + warning + " */\n.design-theme {\n" +
       Object.entries(variables).map(([k, value]) => "  --ds-" + k + ": " + value + ";").join("\n") +
-      "\n  background: var(--ds-canvas);\n  color: var(--ds-ink);\n  font: var(--ds-size)/1.5 var(--ds-font);\n}\n";
+      "\n  background: var(--ds-canvas);\n  color: var(--ds-ink);\n  font: var(--ds-size)/var(--ds-leading) var(--ds-font);\n  letter-spacing: var(--ds-tracking);\n}\n";
     return { name, changed, sourceIds, variables, checks, css };
   }
   const codec = tokenCodec({ describe, parse, presets, colorRoles, fonts, density, rejectDuplicateJsonKeys });
@@ -1712,12 +2052,24 @@ export function initStudio(root, tokens) {
   const frame = get("frame");
   const feedback = text => { get("feedback").textContent = text; };
   const undo = [], redo = [];
+  const model = projectModel(parseLayout);
   let current = presets.classic.values, blocks = initialLayout();
-  const snapshot = () => ({ theme: current, blocks });
+  let book = { pages: [{ name:"Page 1", blocks }], active:0 };
+  const snapshot = () => ({ theme:current, book });
+  const project = initProjects({get, make, model, readBook: () => book,
+    applyBook(next) { commit(current, null, next); composer.editMode(); },
+    switchPage(active) {
+      book = {...book,active};
+      blocks = book.pages[active].blocks;
+      composer.render();
+      project.sync();
+      feedback("");
+    }
+  });
   const composer = initComposer(get, make, () => blocks, next => commit(current, next));
   initColorImport(get, make, colorRoles, changes => commit({ ...current, ...changes }));
   function pageMode(active) {
-    get("page").hidden = !active;
+    get("pagebar").hidden = get("page").hidden = !active;
     root.querySelector(".ds-demo").hidden = active;
     get("sample").hidden = get("state").hidden = active;
     get("preview").hidden = !active;
@@ -1771,9 +2123,12 @@ export function initStudio(root, tokens) {
       if (!check.pass) item.className = "ds-low";
       return item;
     }));
-    for (const key of ["size", "radius"]) get(key + "-value").textContent = value[key] + "px";
+    for (const key of ["size", "radius", "leading", "tracking", "weight", "scale"]) {
+      get(key + "-value").textContent = key === "scale" ? value.scale + "%" : variables[key];
+    }
   }
   function sync() {
+    project.sync();
     render(current);
     for (const [key, inputs] of controls) for (const input of inputs) input.value = current[key];
     for (const [id, button] of presetButtons) button.setAttribute("aria-pressed", String(id === current.preset));
@@ -1781,13 +2136,20 @@ export function initStudio(root, tokens) {
     get("redo").disabled = !redo.length;
     get("reset").disabled = same(current, baseline());
   }
-  function commit(next, layout = blocks) {
-    if (!same(current, next) || !same(layout, blocks)) {
+  function displayBook(next) {
+    book = next;
+    blocks = book.pages[book.active].blocks;
+    pageMode(true);
+  }
+  function commit(next, layout = blocks, nextBook = null) {
+    const changed = nextBook ? !same(book,nextBook) : layout !== blocks && !same(layout,blocks);
+    const replacement = changed && (nextBook || model.replace(book,layout));
+    if (!same(current, next) || changed) {
       undo.push(snapshot());
       if (undo.length > 100) undo.shift();
       redo.length = 0;
       current = next;
-      if (layout !== blocks) { blocks = layout; pageMode(true); }
+      if (replacement) displayBook(replacement);
     }
     feedback("");
     sync();
@@ -1798,9 +2160,9 @@ export function initStudio(root, tokens) {
       to.push(snapshot());
       const previous = from.pop();
       current = previous.theme;
-      if (previous.blocks !== blocks) { blocks = previous.blocks; pageMode(true); }
+      if (previous.book !== book) displayBook(previous.book);
       sync();
-      feedback(describe(current).name + " restored.");
+      feedback(book.pages[book.active].name + " restored with " + describe(current).name + ".");
     };
   }
   get("reset").onclick = () => commit(baseline());
@@ -1824,7 +2186,7 @@ export function initStudio(root, tokens) {
     }
   }
   for (const [value, label] of Object.entries(fonts)) get("font").add(new Option(label, value));
-  for (const key of ["font", "density", "size", "radius"]) controls.set(key, [get(key)]);
+  for (const key of ["font", "density", "size", "radius", ...Object.keys(typeDefaults)]) controls.set(key, [get(key)]);
   for (const [key, name] of Object.entries(colorRoles)) {
     get("role").add(new Option(name, key));
     const label = make("label", name);
@@ -1970,14 +2332,14 @@ export function initStudio(root, tokens) {
     if (!selected) return;
     file.value = "";
     try {
-      if (selected.size > 131072) throw new Error("Choose a project or theme file up to 128 KiB.");
-      const raw = await selected.text();
+      if (selected.size > 1048576) throw new Error("Choose a project up to 1 MiB or a theme up to 8 KiB.");
+      const raw = new TextDecoder("utf-8",{fatal:true}).decode(await selected.arrayBuffer());
       let data;
       try { rejectDuplicateJsonKeys(raw); data = JSON.parse(raw); }
       catch { throw new Error("Choose a valid Studio project or theme JSON file."); }
-      if (data?.studio === 1 && Object.keys(data).length === 3) {
-        const layout = parseLayout(data.blocks);
-        commit(parse(JSON.stringify(data.theme)), layout);
+      if (data?.studio === 1 || data?.studio === 2) {
+        const imported = model.read(data);
+        commit(parse(JSON.stringify(data.theme)), null, imported);
         pageMode(true);
         composer.editMode();
         feedback("Project imported. Undo restores your last design.");
@@ -1989,7 +2351,8 @@ export function initStudio(root, tokens) {
   };
   const dialog = get("dialog"), output = dialog.querySelector("textarea");
   const formats = {
-    project: ["json", "application/json", "Save your layout, text and theme to continue editing later."],
+    project: ["json", "application/json", "Save all pages, linked components and the shared theme to edit later."],
+    site: ["html", "text/html", "Export all pages with navigation, linked content and the shared theme in one offline file."],
     html: ["html", "text/html", "A standalone page with your text and theme. Review the content before sharing."],
     tokens: ["tokens.json", "application/json", "Reuse these colors, type and layout values in Token sets. Supports Studio’s DTCG subset."],
     css: ["css", "text/css", "Apply .design-theme to a container. Use its variables for the elements inside."],
@@ -2005,7 +2368,8 @@ export function initStudio(root, tokens) {
     get("help").textContent = formats[format][2] + (failures.length ? " Review low contrast for " + failures.join(", ") + "." : "");
     get("copied").textContent = "";
     const building = !get("page").hidden;
-    if (format === "project") output.value = pretty({ studio: 1, ...snapshot() });
+    if (format === "project") output.value = pretty(model.encode(book,current));
+    if (format === "site") output.value = composer.html(css,book.pages);
     if (format === "html") output.value = composer.html(css);
     if (format === "json") output.value = pretty(current);
     if (format === "tokens") output.value = pretty(codec.encode(current));
@@ -2018,7 +2382,7 @@ export function initStudio(root, tokens) {
   get("export").onclick = () => {
     const building = !get("page").hidden;
     for (const option of get("format").options) {
-      if (["html","project"].includes(option.value)) option.disabled = option.hidden = !building;
+      if (["html","project","site"].includes(option.value)) option.disabled = option.hidden = !building;
     }
     get("format").value = building ? "project" : "css";
     prepare();
@@ -2049,7 +2413,7 @@ export function initStudio(root, tokens) {
     get(id).click();
   }
   return { openPage: openEditor, openLibrary: () => launch("browse"), openComparison: () => launch("compare"),
-    openGenerator: () => launch("generate"), openTokens: () => launch("tokens") };
+    openGenerator: () => launch("generate"), openTokens: () => launch("tokens"), openProjects: () => launch("manage") };
 }
 
 const DATASETS = { tokens: "tokens/collibra.tokens.json", ui: "ui/components.json", ux: "ux/patterns.json", visual: "visual/visual.json", content: "content/voice.json" };
@@ -2516,8 +2880,9 @@ function route(focus = false) {
     if (next.page === "studio" && !state.studio) {
       state.studio = initStudio($("#studio"), state.tokens);
     }
-    if (next.page === "studio" && ["compose", "canvas", "library", "compare", "generate", "tokens"].includes(next.item)) {
-      state.studio.openPage(next.item === "canvas");
+    if (next.page === "studio" && ["compose", "canvas", "library", "compare", "generate", "tokens", "projects"].includes(next.item)) {
+      state.studio.openPage(["canvas","projects"].includes(next.item));
+      if (next.item === "projects") state.studio.openProjects();
       if (next.item === "generate") state.studio.openGenerator();
       if (next.item === "tokens") state.studio.openTokens();
       if (next.item === "library") state.studio.openLibrary();

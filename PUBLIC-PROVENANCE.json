@@ -1,6 +1,6 @@
 {
   "$schema": "collibra-design/public-candidate-provenance/v1",
-  "sourceCommit": "ee5b11cd0246caa9ff46595481444f1ec7921a69",
+  "sourceCommit": "93e5c74612fa23bf1a26f05724fb8806789e298f",
   "sanitizerVersion": "1.0.0",
   "contractVersion": "1.8.0",
   "allowlistVersion": "1.0.5",
@@ -95,7 +95,7 @@
     },
     {
       "path": "README.md",
-      "sha256": "3a8f0fc300987803d46dbbd337a9a525d66f644b2f79218b91670ae143442388",
+      "sha256": "4de1b4d56d933cc92ab26a5da1abe1df531cebf1670b55f60012165a874498bd",
       "sourceId": "repository-controls"
     },
     {
@@ -110,7 +110,7 @@
     },
     {
       "path": "app.js",
-      "sha256": "0620637ba79495dc2d9c54f58b7ee5f65eb254d9e0a1b087eab2b232a543ba5b",
+      "sha256": "a1eab1ea82ebd6024df1bef537adccff0eb2a4481083289b0de5f4fe1ba3b79a",
       "sourceId": "design-atlas"
     },
     {
@@ -180,7 +180,7 @@
     },
     {
       "path": "index.html",
-      "sha256": "8e80c95df15b0936e87970a292fb7ec55833b0bde146f7aa34975f77c6433944",
+      "sha256": "64371c95768e3c32ff52e5611ea482ac13691d53a6b788dcaf72f2a47e5d2742",
       "sourceId": "design-atlas"
     },
     {
@@ -545,7 +545,7 @@
     },
     {
       "path": "styles.css",
-      "sha256": "e676b00dc0bb94e5895cdd992f9abf46ff5e56529e9fa0339c086254889e2fb2",
+      "sha256": "b6b7e0496d81339b65bed24a1936f1cf3d4bc813ebbfc2cd5ba4e85912b5cccf",
       "sourceId": "design-atlas"
     },
     {
