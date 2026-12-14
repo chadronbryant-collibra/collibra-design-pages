@@ -9,7 +9,7 @@ description: >-
   return the final result first and show before/after or a diff only when
   requested.
 metadata:
-  version: "1.9.1"
+  version: "1.10.0"
 ---
 
 # Collibra content refinement

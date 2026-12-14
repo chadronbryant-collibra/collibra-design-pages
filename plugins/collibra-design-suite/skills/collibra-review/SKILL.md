@@ -7,7 +7,7 @@ description: >-
   return ranked, evidence-backed findings and do not silently redesign the
   artifact.
 metadata:
-  version: "1.9.1"
+  version: "1.10.0"
 ---
 
 # Collibra pre-ship review
