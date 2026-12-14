@@ -1,6 +1,6 @@
 {
   "$schema": "collibra-design/public-candidate-provenance/v1",
-  "sourceCommit": "5b9258f27470d46e0a50044485a7a4c1465c76a8",
+  "sourceCommit": "fa37820a0108d5530a049e7ad8ef2e3725dd3240",
   "sanitizerVersion": "1.0.0",
   "contractVersion": "1.8.0",
   "allowlistVersion": "1.0.5",
@@ -70,7 +70,7 @@
     },
     {
       "path": "CONTRIBUTING.md",
-      "sha256": "fee650dbbba268da2256b6cb1cc2aa6aa03e1df622b5d4a35fb7ef7fed272b55",
+      "sha256": "2155593e7f873af89e358ef0fbc50811c5ae09ec8ae15dc3fc1c046499b6eb7c",
       "sourceId": "repository-controls"
     },
     {
@@ -560,7 +560,7 @@
     },
     {
       "path": "tests/test_publication_metadata.py",
-      "sha256": "56cbe79cac547e1a8f0a877e1cfdc873d3d74909c9e63765d50a864188b8e836",
+      "sha256": "3342f4c209af198477bc54baf49c42bc4c97bd3430766e060743b245462ee19f",
       "sourceId": "repository-controls"
     }
   ]

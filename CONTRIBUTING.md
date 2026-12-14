@@ -58,10 +58,8 @@ python3 -m http.server 8000 --bind 127.0.0.1
 ```
 
 Check the affected page's reading order, keyboard access, and narrow layout.
-A local preview is separate from a live Pages deployment. Pages deployment
-uses the manual workflow on `main` with the reviewed release tag. The workflow
-binds validation and upload to that tag's exact immutable commit; merging a PR runs validation without
-deploying the site. Version tags drive package releases.
+Merging runs validation. Publishing the site requires the separate
+[manual workflow](#publish-a-reviewed-site). Version tags drive package releases.
 
 ## License
 
@@ -71,8 +69,20 @@ excluded. See [LICENSE.md](LICENSE.md).
 
 ## Publish a reviewed site
 
-After all four checks pass and the pull request merges, run **deploy design
-atlas** from main. Supply the full reviewed main commit as `publication_sha`.
+1. Confirm that the reviewed pull request is up to date and all four
+   required checks have passed on its exact head. Verify the author and
+   committer with `python3 scripts/check_commit_metadata.py --base <base-sha>`.
+2. Preserve both no-reply identities. A server-side rebase can replace the
+   committer even when the file tree is identical. Use a protected
+   fast-forward of the verified pull request head when the repository allows
+   it. Stop if the base changes, review is incomplete or protection rejects
+   the update. Never force the update.
+3. Fetch main again. Confirm GitHub recorded the merge, compare the merged
+   tree with the reviewed tree, and repeat the metadata check from the
+   previous base on main. Check the main validation results.
+4. Run **deploy design atlas** from main. Supply the full reviewed main
+   commit as `publication_sha`.
+
 The workflow rejects a stale commit, verifies the publication hashes and
 uploads the site separately from the plugin. Check the deployed
 `PUBLIC-PROVENANCE.json`, studio and document links after deployment.
