@@ -8,6 +8,13 @@ dashboards, speeches, and web apps. You bring the facts and the purpose.
 to see the guidance in practice. Browse without installing anything, or add
 the Claude plugin to help you create and adjust your own work.
 
+## Build a page
+
+[Open Design Studio](https://chadronbryant-collibra.github.io/collibra-design-pages/#studio/compose)
+to arrange blocks, try a theme and preview your page at different widths.
+Use **Export → Project JSON** to keep an editable copy or **Page HTML** to
+open your layout offline. The browser clears your edits on reload.
+
 ## Start with your task
 
 | You want to… | Start here |

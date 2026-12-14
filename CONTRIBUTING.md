@@ -68,3 +68,12 @@ deploying the site. Version tags drive package releases.
 Code is Apache-2.0; guidance and synthetic examples are CC BY 4.0. Collibra
 marks, logos, proprietary fonts, trade dress, and restricted assets are
 excluded. See [LICENSE.md](LICENSE.md).
+
+## Publish a reviewed site
+
+After all four checks pass and the pull request merges, run **deploy design
+atlas** from main. Supply the full reviewed main commit as `publication_sha`.
+The workflow rejects a stale commit, verifies the publication hashes and
+uploads the site separately from the plugin. Check the deployed
+`PUBLIC-PROVENANCE.json`, studio and document links after deployment.
+A site update does not require a new plugin release.

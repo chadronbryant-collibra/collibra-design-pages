@@ -13,7 +13,7 @@ permissions:
 jobs:
   source:
     name: Source and negative-boundary tests
-    runs-on: [self-hosted, linux, x64, jarvis-pr-ephemeral]
+    runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
         with:
@@ -37,7 +37,7 @@ jobs:
   package:
     name: Deterministic portable package
     needs: source
-    runs-on: [self-hosted, linux, x64, jarvis-pr-ephemeral]
+    runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -67,7 +67,7 @@ jobs:
   compare:
     name: Verify deterministic package digest
     needs: package
-    runs-on: [self-hosted, linux, x64, jarvis-pr-ephemeral]
+    runs-on: ubuntu-latest
     steps:
       - uses: actions/download-artifact@v4
         with:

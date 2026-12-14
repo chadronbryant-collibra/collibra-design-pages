@@ -9,7 +9,7 @@
   <link rel="icon" type="image/png" href="favicon-32.png?v=20261007" sizes="32x32" />
   <link rel="icon" type="image/svg+xml" href="favicon.svg?v=20261007" sizes="any" />
   <link rel="apple-touch-icon" href="apple-touch-icon.png?v=20261007" sizes="180x180" />
-  <link rel="stylesheet" href="styles.css?v=20261103-org-charts" />
+  <link rel="stylesheet" href="styles.css?v=20261214-compose" />
 </head>
 <body>
   <a class="skip-link" href="#main">Skip to content</a>
@@ -17,7 +17,7 @@
     <div class="header-inner">
       <a class="wordmark" href="#home" aria-label="Collibra design suite home">Collibra <span>/ Design suite</span></a>
       <nav class="site-nav" aria-label="Main navigation">
-        <a href="#home">Overview</a><a href="#documents/internal-sop">Documents</a><a href="#org-charts/compact_hierarchy">Org charts</a><a href="#examples/deck">Try examples</a><a href="#brand">Brand</a><a href="#catalog">Guidance</a><a href="#start" class="nav-start">Use in Claude <span aria-hidden="true">↗</span></a>
+        <a href="#home">Overview</a><a href="#studio">Studio</a><a href="#documents/internal-sop">Documents</a><a href="#org-charts/compact_hierarchy">Org charts</a><a href="#examples/deck">Try examples</a><a href="#brand">Brand</a><a href="#catalog">Guidance</a><a href="#start" class="nav-start">Use in Claude <span aria-hidden="true">↗</span></a>
       </nav>
     </div>
   </header>
@@ -25,7 +25,7 @@
     <p id="load-status" class="load-status" role="status">Loading brand guidance…</p>
     <section id="home" class="page" data-page aria-labelledby="home-title">
       <div class="hero">
-        <div class="hero-copy"><p class="eyebrow">COLLIBRA DESIGN SUITE</p><h1 id="home-title" tabindex="-1">Clearer work.<br>Ready to share.</h1><p class="lede">Create a guide people can follow, a deck with a clear story, or a message that helps someone act.</p><p>Start with a complete example. Then bring your own process and facts into Claude with Collibra's design and writing guidance.</p><div class="actions"><a class="button primary" href="#documents/internal-sop">Explore document examples →</a><a class="button secondary" href="#start">Set up Claude</a></div><p class="access-note">Browse an example or add the suite to Claude.</p></div>
+        <div class="hero-copy"><p class="eyebrow">COLLIBRA DESIGN SUITE</p><h1 id="home-title" tabindex="-1">Clearer work.<br>Start with a design.</h1><p class="lede">Build a page from reusable blocks, try a color palette or start from a complete document.</p><div class="actions"><a class="button primary" href="#studio/compose">Open Design Studio →</a><a class="button secondary" href="#documents/internal-sop">Explore documents</a></div><p class="access-note">Work in your browser. Export your design as HTML or save a project to edit later.</p></div>
         <section id="hero-showcase" class="hero-preview showcase" role="region" aria-roledescription="carousel" aria-label="Design Suite examples">
           <div class="preview-caption"><span>EXAMPLE DATA · FOUR WAYS TO CREATE</span><span id="showcase-position">1 / 4</span></div>
           <div class="showcase-panels">
@@ -69,6 +69,148 @@
       <div class="document-layout"><div class="document-reader"><div class="document-reader-bar"><span id="document-kind"></span><a id="document-open" href="#">Open full document ↗</a></div><p id="document-preview-status" class="caption" role="status">Loading example document…</p><iframe id="document-frame" title="Example document preview" sandbox="allow-same-origin allow-popups allow-popups-to-escape-sandbox" loading="eager"></iframe><p class="caption">Open the full document to read it in a new tab or use your browser's Print command to save a PDF.</p></div><aside class="document-context"><h2 id="document-name"></h2><p id="document-audience"></p><h3>Why this format works</h3><ul id="document-lessons"></ul><a class="text-button" href="#start">Set up the SOP skill →</a><div class="document-prompt"><label for="document-prompt">Try this in Claude</label><textarea id="document-prompt" rows="8"></textarea><button id="document-copy" type="button" class="button secondary">Copy prompt</button><p id="document-copy-status" class="caption" role="status"></p></div></aside></div>
     </section>
 
+    <section id="studio" class="page" data-page hidden aria-labelledby="studio-title">
+      <div class="ds-head">
+        <h1 id="studio-title" tabindex="-1">Design studio</h1>
+        <div class="ds-tools" hidden>
+          <button id="ds-undo" disabled>Undo</button><button id="ds-redo" disabled>Redo</button><button id="ds-reset" disabled>Reset theme</button>
+          <button id="ds-import">Import</button><input type="file" id="ds-file" accept=".json,application/json" hidden>
+          <button id="ds-export" class="ds-primary">Export ↓</button>
+        </div>
+      </div>
+      <p id="ds-loading">The studio needs the design tokens. If they don’t load, reload the atlas.</p>
+      <p id="ds-feedback" role="status"></p>
+      <div class="ds-workspace" hidden>
+        <div class="ds-settings">
+          <h2>Theme</h2>
+          <div id="ds-presets"></div>
+          <div class="ds-section">
+            <h2>Typography &amp; layout</h2>
+            <label>Typeface <select id="ds-font"></select></label>
+            <label>Density <select id="ds-density"><option value="compact">Compact</option><option value="regular">Regular</option><option value="roomy">Roomy</option></select></label>
+            <label>Text size <input id="ds-size" type="range" min="14" max="22"><span id="ds-size-value"></span></label>
+            <label>Corners <input id="ds-radius" type="range" min="0" max="32"><span id="ds-radius-value"></span></label>
+          </div>
+          <div class="ds-section"><h2>Colors</h2><div id="ds-colors"></div>
+            <details id="ds-sampler">
+              <summary>Sample an image</summary>
+              <p class="ds-note">Choose a PNG or JPEG up to 5 MiB. Select a role, then a color. The image stays on this device.</p>
+              <label>Image <input id="ds-image" type="file" accept="image/png,image/jpeg"></label>
+              <label>Apply to <select id="ds-role"></select></label>
+              <div id="ds-collected"></div><span role="status" id="ds-sampled"></span>
+            </details>
+          </div>
+          <details class="ds-section" id="ds-css-import">
+            <summary>Import CSS colors</summary>
+            <p class="ds-note">Paste a theme or CSS custom properties. Scan for hex, RGB, HSL or OKLCH colors. Choose a role for each sRGB result. Stylesheets never run here.</p>
+            <label>CSS source<textarea id="ds-css" rows="4" maxlength="65536" spellcheck="false"></textarea></label>
+            <button id="ds-scan">Scan colors</button>
+            <p role="status" id="ds-found"></p>
+            <div id="ds-mappings"></div>
+            <button id="ds-apply" hidden>Apply selected colors</button>
+          </details>
+          <p class="ds-note">Edits stay in this tab. Export a project to keep your layout and theme before you reload.</p>
+        </div>
+        <div class="ds-view">
+          <div class="ds-mode" role="group" aria-label="Studio mode">
+            <button id="ds-examples" aria-pressed="true">Try examples</button>
+            <button id="ds-compose" aria-pressed="false">Build a page</button>
+            <button id="ds-preview" hidden aria-pressed="false">Preview page</button>
+          </div>
+          <div class="ds-toolbar">
+            <select id="ds-sample" aria-label="Preview example"><option>Dashboard</option><option>Form</option><option>Components</option></select>
+            <select id="ds-state" aria-label="Example state"><option>Ready</option><option>Empty</option><option>Error</option><option>Long text</option></select>
+            <div id="ds-library" hidden>
+              <select id="ds-kind" aria-label="Block type"></select>
+              <button id="ds-add" class="ds-primary">+ Add block</button>
+            </div>
+            <div id="ds-widths" role="group" aria-label="Preview width">
+              <button value="auto" aria-pressed="true">Fit</button><button value="1280">Desktop</button><button value="768">Tablet</button><button value="375">Mobile</button>
+            </div>
+          </div>
+          <span class="sr-only" id="ds-page-status" role="status"></span>
+          <div class="ds-caption"><strong id="ds-name"></strong><span id="ds-width"></span></div>
+          <div class="ds-stage" tabindex="0" role="region" aria-label="Demo preview. Scroll to inspect wider layouts.">
+            <div id="ds-frame" class="design-theme">
+              <div id="ds-page" class="ds-page" hidden></div>
+              <div class="ds-demo">
+                <div class="ds-row ds-banner" data-measure="Header">
+                  <strong class="ds-logo"><svg width="25" height="25" aria-hidden="true" viewBox="0 0 24 24" fill="currentColor"><path d="M0 11 11 0v11zm13 0V0l11 11zM0 13h11v11zm13 0h11L13 24z"/></svg> Fieldwork</strong>
+                  <span>Demo workspace</span>
+                </div>
+                <div id="ds-message" role="status"></div>
+                <div id="ds-dashboard">
+                  <div class="ds-row">
+                    <h2 data-measure="Title">Project overview</h2>
+                    <button class="ds-action" id="ds-new" data-measure="Primary action">+ New project</button>
+                  </div>
+                  <div class="ds-metrics">
+                    <section class="ds-card" data-measure="Chart card">
+                      <h3>Tasks completed</h3>
+                      <strong id="ds-total"></strong>
+                      <div id="ds-chart" role="img"></div>
+                    </section>
+                    <section class="ds-card ds-progress">
+                      <h3>Launch checklist</h3>
+                      <div class="ds-ring" aria-hidden="true"></div>
+                      <strong id="ds-fraction">18 of 24 tasks</strong>
+                    </section>
+                  </div>
+                  <section class="ds-card">
+                    <div class="ds-row"><h3>Projects</h3><select aria-label="Filter projects" id="ds-filter"><option>All projects</option><option>In review</option><option>Complete</option></select></div>
+                    <div id="ds-rows"></div>
+                  </section>
+                </div>
+                <div id="ds-form" hidden>
+                  <h2>New project</h2>
+                  <form class="ds-card">
+                    <label>Project name<input id="ds-project" maxlength="100" required data-measure="Project field"></label>
+                    <label>Team<select><option>Design</option><option>Engineering</option></select></label>
+                    <label><input type="checkbox"> Add a launch checklist</label>
+                    <button class="ds-action" data-measure="Create button">Create demo project</button>
+                    <button type="button" id="ds-cancel">Cancel</button>
+                  </form>
+                </div>
+                <div id="ds-kit" hidden>
+                  <h2>Component library</h2>
+                  <section class="ds-card">
+                    <h3>Actions</h3>
+                    <button class="ds-action" id="ds-save" data-measure="Save button">Save changes</button>
+                    <button id="ds-clear">Discard</button>
+                    <button disabled>Unavailable</button>
+                    <p id="ds-notice" data-measure="Notification" role="status"></p>
+                  </section>
+                  <section class="ds-card">
+                    <h3>Status labels</h3><span class="ds-tag" data-measure="Status">In review</span> <span class="ds-tag">Complete</span>
+                    <details><summary>Review guidelines</summary>Use text to explain the status. Keep the next action separate.</details>
+                  </section>
+                </div>
+              </div>
+            </div>
+          </div>
+          <details class="ds-audit" open><summary id="ds-score"></summary><div id="ds-pairs"></div></details>
+          <p class="ds-note">Prototype themes use local fonts with system fallbacks. Check focus, controls and charts in your own layout. The text checks cover only the pairs listed here.</p>
+        </div>
+      </div>
+      <dialog id="ds-inspector" aria-labelledby="ds-edit-title">
+        <form>
+          <h2 id="ds-edit-title">Edit block</h2>
+          <label>Heading<input id="ds-heading" required maxlength="100"></label>
+          <label>Content<textarea id="ds-content" required rows="5" maxlength="600"></textarea></label>
+          <p id="ds-hint" class="ds-note"></p>
+          <label>Width<select id="ds-span"><option value="wide">Full row</option><option value="half">Half row</option></select></label>
+          <div class="ds-tools"><button type="submit" class="ds-primary">Save block</button><button type="button" id="ds-dismiss">Cancel</button></div>
+        </form>
+      </dialog>
+      <dialog id="ds-dialog" aria-labelledby="ds-export-title">
+        <div class="ds-head"><h2 id="ds-export-title">Export theme</h2><button id="ds-close">Close</button></div>
+        <label>Format <select id="ds-format"><option value="css">CSS variables</option><option value="json">Theme JSON</option><option value="report">Rendered style report</option><option value="brief">Design prompt</option><option value="project">Project JSON</option><option value="html">Page HTML</option></select></label>
+        <p id="ds-help"></p>
+        <textarea aria-label="Export content" readonly spellcheck="false"></textarea>
+        <div class="ds-tools"><button id="ds-copy">Copy</button><button class="ds-primary" id="ds-download">Download</button><span role="status" id="ds-copied"></span></div>
+      </dialog>
+    </section>
+    <!-- end studio -->
     <section id="make" class="page" data-page hidden aria-labelledby="make-title">
       <div class="page-heading"><p class="eyebrow">MAKE SOMETHING</p><h1 id="make-title" tabindex="-1">Start with the person using it.</h1><p class="lede">Turn your idea into a reusable brief and a tailored prompt. Try a made-up web app first, or bring your own authorized content.</p></div>
       <p class="privacy-note">Your input stays in this page’s memory until you reload or close it. Nothing you enter is sent, stored by the site, or added to a link. Copying and downloading happen only when you choose them.</p>
@@ -171,6 +313,6 @@
   </main>
   <footer class="site-footer"><p>Collibra design suite <span>· Practical guidance for the work you share</span></p><div><a href="#start">Help &amp; installation</a><a href="https://github.com/chadronbryant-collibra/collibra-design-pages">Source &amp; licenses ↗</a></div><p class="caption">Guidance and examples are CC BY 4.0; code is Apache-2.0. Collibra trademarks, restricted assets, and licensed fonts are excluded.</p></footer>
   <noscript><p class="noscript-message">Interactive examples need JavaScript. You can still <a href="https://github.com/chadronbryant-collibra/collibra-design-pages/blob/main/README.md">read installation instructions and the guidance in the public repository</a>.</p></noscript>
-  <script type="module" src="app.js?v=20261103-org-charts"></script>
+  <script type="module" src="app.js?v=20261214-compose"></script>
 </body>
 </html>

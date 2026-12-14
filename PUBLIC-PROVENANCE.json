@@ -1,6 +1,6 @@
 {
   "$schema": "collibra-design/public-candidate-provenance/v1",
-  "sourceCommit": "f4c6e3e571953ffd4b44db5e55ed5e944e88e99c",
+  "sourceCommit": "5b9258f27470d46e0a50044485a7a4c1465c76a8",
   "sanitizerVersion": "1.0.0",
   "contractVersion": "1.8.0",
   "allowlistVersion": "1.0.5",
@@ -45,12 +45,12 @@
     },
     {
       "path": ".github/workflows/pages.yml",
-      "sha256": "406a0f71aa730adbe195deb012fd40832172a4428ce1d042d3b033ca1a86bab7",
+      "sha256": "a26675985f8d2832e7396b3ae3e734768f0453caf4a905efd3d2f12858b87f56",
       "sourceId": "repository-controls"
     },
     {
       "path": ".github/workflows/public-package.yml",
-      "sha256": "657908b303e9ee50af2fd46c068217eab7946b0608412566caf705e6fa2b1d8c",
+      "sha256": "2e40246fc8f81a0aab53a82aa62256990ca533a6b605955effc59ab38210b642",
       "sourceId": "repository-controls"
     },
     {
@@ -70,7 +70,7 @@
     },
     {
       "path": "CONTRIBUTING.md",
-      "sha256": "27b40f9504317c5cd0becbbc3d9a05cf776a34ca80a85a325b8a80529f1953e0",
+      "sha256": "fee650dbbba268da2256b6cb1cc2aa6aa03e1df622b5d4a35fb7ef7fed272b55",
       "sourceId": "repository-controls"
     },
     {
@@ -95,7 +95,7 @@
     },
     {
       "path": "README.md",
-      "sha256": "e7f57f0742c5cc1279ac353994508a39f077bc36f875c517027afd9ecd191e7d",
+      "sha256": "afdbcceec6168b8a606f1837484a2b7219af296e14cb3705a997570c3317c74a",
       "sourceId": "repository-controls"
     },
     {
@@ -110,7 +110,7 @@
     },
     {
       "path": "app.js",
-      "sha256": "3a81276659fcc79a31855c7a437e1f08fdbc52549e2a849b6784cda225ad6253",
+      "sha256": "6a298d5c3c133742547276ccc7f08389fd379723a8189c72bb1796c1d8da9aed",
       "sourceId": "design-atlas"
     },
     {
@@ -180,7 +180,7 @@
     },
     {
       "path": "index.html",
-      "sha256": "0cc8e9e4d949abd6ed5b1a4373ec21164aa9f6740deeebdd91d2f8c7fa486eb7",
+      "sha256": "bff627096ccb798b606716ec76c5d4f6aa7a1be367ead597c28562317d05f7df",
       "sourceId": "design-atlas"
     },
     {
@@ -539,13 +539,23 @@
       "sourceId": "repository-controls"
     },
     {
+      "path": "scripts/stage_pages.py",
+      "sha256": "aaffd2919cbdd039483c4dbdc3e0a2cc9350e3b2d75b167527a7506259b9822a",
+      "sourceId": "repository-controls"
+    },
+    {
       "path": "styles.css",
-      "sha256": "fc6e2d7e81e4db325b615dbc6db874e7b8c865e6370b6e55d1d7ca3b26e39d64",
+      "sha256": "4cc92710ce6dfe37e5038910dee76a1d469280ac1ffb6b287dbb6c351eb85f5d",
       "sourceId": "design-atlas"
     },
     {
       "path": "tests/test_package_plugin.py",
       "sha256": "d19ebc79498ac2c9241e2f41079e482a63430ee2d799b5898a125cbd0841516e",
+      "sourceId": "repository-controls"
+    },
+    {
+      "path": "tests/test_pages.py",
+      "sha256": "99b1294af8127cc33a99cca076c31d41e815205822b6c64d71ca8541c6eb92d2",
       "sourceId": "repository-controls"
     },
     {
