@@ -8,7 +8,7 @@ description: >-
   boundary; do not use for a prose-only rewrite when no design decision is
   needed.
 metadata:
-  version: "1.9.0"
+  version: "1.9.1"
 ---
 
 # Collibra design

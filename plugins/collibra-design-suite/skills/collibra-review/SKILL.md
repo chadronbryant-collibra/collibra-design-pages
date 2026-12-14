@@ -7,7 +7,7 @@ description: >-
   return ranked, evidence-backed findings and do not silently redesign the
   artifact.
 metadata:
-  version: "1.9.0"
+  version: "1.9.1"
 ---
 
 # Collibra pre-ship review
@@ -19,7 +19,12 @@ smallest relevant guidance. Before brand-dependent work, follow
 
 
 Use this as a review gate, not as an invisible rewrite: do not edit the artifact
-in review mode. Read
+in review mode.
+
+Stop on exposed data. If a screenshot, sample record, log, export or fixture
+carries real customer, employee or credential data, stop the review. Tell the
+requester what kind of data appears and where, without repeating it, and resume
+only after it is removed or replaced with synthetic data. Read
 `../../references/contract-index.md`, the relevant bundled catalog, and
 `../../references/output-protocol.md` before reporting findings.
 For a web app, also read `../../references/web-app-playbook.md`. When a

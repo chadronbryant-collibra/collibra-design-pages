@@ -9,7 +9,7 @@ description: >-
   Use for procedure writing, not executing the HR process or changing policy.
 license: CC-BY-4.0
 metadata:
-  version: "1.9.0"
+  version: "1.9.1"
 ---
 
 # Write a useful SOP or guide

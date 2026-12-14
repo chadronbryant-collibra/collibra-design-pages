@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.9.1 (2026-12-14)
+
+- Review stops when an artifact exposes real customer, employee or credential data.
+
 ## 1.9.0 (2026-12-14)
 
 - Review across media with register-aware findings and an AI-tell catalog.

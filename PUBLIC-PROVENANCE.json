@@ -1,8 +1,8 @@
 {
   "$schema": "collibra-design/public-candidate-provenance/v1",
-  "sourceCommit": "b24310baaa68c1f5d581cbbcae722464714f850c",
+  "sourceCommit": "0c94cd455e1f62d383df46873f5eaffdac3237b9",
   "sanitizerVersion": "1.0.0",
-  "contractVersion": "1.9.0",
+  "contractVersion": "1.9.1",
   "allowlistVersion": "1.0.5",
   "allowlistSha256": "52dee5f3cad6bc3af87e556b89439b0c1cc9bd6b117a12978499590b5916fb9f",
   "provenanceRegistryVersion": "1.0.4",
@@ -15,7 +15,7 @@
   "files": [
     {
       "path": ".claude-plugin/marketplace.json",
-      "sha256": "a932f80e6bba385f79960bdf2c094b5abc025f403f1c4ab86de7355b4db1588e",
+      "sha256": "deba9d731aef1b7a0c042ebe47a277bc9e4a4b7b9ce15ba5139abc23140222aa",
       "sourceId": "marketplace-manifest"
     },
     {
@@ -185,12 +185,12 @@
     },
     {
       "path": "plugins/collibra-design-suite/.claude-plugin/plugin.json",
-      "sha256": "c2542521929421458b2f93fa640373de36ea9689db228996c3f3ebb6a1628369",
+      "sha256": "7dacd6978c52a762aac6cf5a9bb5e1a6f02d1b48eed6fbd175bc6c62d467fb48",
       "sourceId": "design-suite-package"
     },
     {
       "path": "plugins/collibra-design-suite/CHANGELOG.md",
-      "sha256": "889228f77a2ef470211296956d4f8ee897b660d7630066e637b308d8eca45b49",
+      "sha256": "66458551595f331cf6806dfbdcc9b5f0004e2db4b3d87de86c1238b28406017d",
       "sourceId": "design-suite-package"
     },
     {
@@ -215,12 +215,12 @@
     },
     {
       "path": "plugins/collibra-design-suite/README.md",
-      "sha256": "6672b25190e6c228d9151aca64a779ecec84deee0172743938f55d2253669b76",
+      "sha256": "99cb7c2d6cc239a064b9ee2055675c7c8c1c1b0c5c44df8a5a90724ccd393292",
       "sourceId": "design-suite-package"
     },
     {
       "path": "plugins/collibra-design-suite/SBOM.spdx.json",
-      "sha256": "1edb6ad0feee0a8ee1d22f80a7d52e882438a4f3049187c75e7b96d5b2b632d1",
+      "sha256": "714b767f049aecfea555422e7b64b154cfd1bb050bb41bf426f94a31bc2e3af5",
       "sourceId": "design-suite-package"
     },
     {
@@ -525,27 +525,27 @@
     },
     {
       "path": "plugins/collibra-design-suite/skills/collibra-create/SKILL.md",
-      "sha256": "0f0cc9762c00b906a0bd9ffb27428e479208d2605e4e0bae96faf9f934af9390",
+      "sha256": "f2297364f881e484f72c9b8e7310d721a257e732b8c5188a1bc8515c1e8f227f",
       "sourceId": "design-suite-package"
     },
     {
       "path": "plugins/collibra-design-suite/skills/collibra-design/SKILL.md",
-      "sha256": "8a16984e83230a0debdcdcd4c1f64a3ba54ea64a42bd1dd85e9ff63787f4a17f",
+      "sha256": "249dfa13aa9f910941efd33af7761ca4e9902f0592767af991ee6ac9fcbdfdc7",
       "sourceId": "design-suite-package"
     },
     {
       "path": "plugins/collibra-design-suite/skills/collibra-refine/SKILL.md",
-      "sha256": "2540094c0cc4425ce1de87399600a981c4543c04fd47aa8300ce5370b436f0de",
+      "sha256": "66849e0f77f569fbb1f9f5f190a9dea15802776741d16896a7a53fe7c2e50111",
       "sourceId": "design-suite-package"
     },
     {
       "path": "plugins/collibra-design-suite/skills/collibra-review/SKILL.md",
-      "sha256": "fde87693500f68434c5fc77c56f3ef181b430a0d2b548f6080afaae79300b3ef",
+      "sha256": "7dd72cca54f70d74c98ddefe0894fae4a3495ae59edc1e77dc555a94f8b432ea",
       "sourceId": "design-suite-package"
     },
     {
       "path": "plugins/collibra-design-suite/skills/collibra-sop/SKILL.md",
-      "sha256": "c38da4dc08319d472f0731cc7a600046252370d1b8cf700dc931c7089c3cacf4",
+      "sha256": "3fb854f481241d47f6cf290e062258c74fb1bbe13ee302b54e0ab57100e3c679",
       "sourceId": "design-suite-package"
     },
     {
