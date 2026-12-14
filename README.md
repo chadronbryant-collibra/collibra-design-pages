@@ -80,7 +80,6 @@ See [Claude plugin instructions](https://support.claude.com/en/articles/13837440
 | `collibra-design` | Choose guidance for your reader, task, and format. |
 | `collibra-create` | Create and adjust a page, dashboard, deck outline, document structure, diagram, UI flow, web app, speech, or data story. |
 | `collibra-refine` | Make copy clearer and ready for its audience. |
-| `collibra-simplify` | Explain technical ideas in plain language while keeping their meaning. |
 | `collibra-review` | Find and prioritize improvements before you share the work. |
 
 See the [plugin guide](plugins/collibra-design-suite/README.md) for prompts and
@@ -98,7 +97,7 @@ at the root so GitHub Pages can serve them directly.
 | --- | --- |
 | [index.html](index.html), [app.js](app.js), [styles.css](styles.css) | Site layout, interactions, and styling. |
 | [data/](data/) | Public guidance used by the site. |
-| [plugins/collibra-design-suite/](plugins/collibra-design-suite/) | The installable package: six skills, reference guidance, and examples. |
+| [plugins/collibra-design-suite/](plugins/collibra-design-suite/) | The installable package: five skills, reference guidance, and examples. |
 | [.claude-plugin/marketplace.json](.claude-plugin/marketplace.json) | The public marketplace entry that points to the package. |
 | [scripts/](scripts/) and [tests/](tests/) | Package building, publication checks, and boundary tests. |
 | [.github/](.github/) | Ownership, issue and PR templates, validation, release, and Pages workflows. |

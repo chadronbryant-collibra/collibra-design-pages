@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.9.0 (2026-12-14)
+
+- Review across media with register-aware findings and an AI-tell catalog.
+- Fold collibra-simplify into the simplify mode of collibra-refine.
+- Move detailed skill guidance into references.
+
+
 ## 1.8.1 (2026-12-14)
 
 - Remove named third-party systems from public text; correct the skill count to six.

@@ -2,8 +2,8 @@
   "spdxVersion": "SPDX-2.3",
   "dataLicense": "CC0-1.0",
   "SPDXID": "SPDXRef-DOCUMENT",
-  "name": "collibra-design-suite-1.8.1",
-  "documentNamespace": "https://github.com/chadronbryant-collibra/collibra-design-pages/sbom/1.8.1",
+  "name": "collibra-design-suite-1.9.0",
+  "documentNamespace": "https://github.com/chadronbryant-collibra/collibra-design-pages/sbom/1.9.0",
   "creationInfo": {
     "created": "2026-09-11T00:00:00Z",
     "creators": [
@@ -14,7 +14,7 @@
     {
       "name": "collibra-design-suite",
       "SPDXID": "SPDXRef-Package",
-      "versionInfo": "1.8.1",
+      "versionInfo": "1.9.0",
       "downloadLocation": "NOASSERTION",
       "filesAnalyzed": true,
       "licenseConcluded": "NOASSERTION",
@@ -29,7 +29,7 @@
       "checksums": [
         {
           "algorithm": "SHA256",
-          "checksumValue": "573b27ba312816645668e1b03579c7a5e30ff437b57b7ff8fadad4f875c0ced8"
+          "checksumValue": "c2542521929421458b2f93fa640373de36ea9689db228996c3f3ebb6a1628369"
         }
       ]
     },
@@ -39,7 +39,7 @@
       "checksums": [
         {
           "algorithm": "SHA256",
-          "checksumValue": "56bebf3b09510941d94e4309c92ddf7745fd572d92dbd63a427b02a0aa83a133"
+          "checksumValue": "889228f77a2ef470211296956d4f8ee897b660d7630066e637b308d8eca45b49"
         }
       ]
     },
@@ -79,7 +79,7 @@
       "checksums": [
         {
           "algorithm": "SHA256",
-          "checksumValue": "cdb5740adbc8aa027be026bc86964e351acc8e408e0c194c630bd319b34898e8"
+          "checksumValue": "633016f93baf21066c15418464f8020c8de6f5bbeb496c4bd7adb3aac83aa023"
         }
       ]
     },
@@ -89,7 +89,7 @@
       "checksums": [
         {
           "algorithm": "SHA256",
-          "checksumValue": "f0c711d72f24149603d8bc80a4ef71a2d38a5b1edc3169aa930d4772f74084a4"
+          "checksumValue": "6672b25190e6c228d9151aca64a779ecec84deee0172743938f55d2253669b76"
         }
       ]
     },
@@ -99,7 +99,7 @@
       "checksums": [
         {
           "algorithm": "SHA256",
-          "checksumValue": "11c79b0996adf5eca1a34c1e1c8b7d8803bca2e1d955a4d009b0a2c958ae4188"
+          "checksumValue": "03d098526d2d73fb9dceaa23b8e47c4e381b96e5bb52ce2ad483bcd3462536c4"
         }
       ]
     },
@@ -334,6 +334,16 @@
       ]
     },
     {
+      "SPDXID": "SPDXRef-File-f6a10cbf02649f00",
+      "fileName": "./references/ai-tells.md",
+      "checksums": [
+        {
+          "algorithm": "SHA256",
+          "checksumValue": "9f00139bdd09099e4ff217deaa850855ee273df3bfc2ad57251f2d8991e652a2"
+        }
+      ]
+    },
+    {
       "SPDXID": "SPDXRef-File-977fe77d4e3e0373",
       "fileName": "./references/brand-refresh.md",
       "checksums": [
@@ -524,6 +534,46 @@
       ]
     },
     {
+      "SPDXID": "SPDXRef-File-c4e7395b2ab1673e",
+      "fileName": "./references/collibra-create-details.md",
+      "checksums": [
+        {
+          "algorithm": "SHA256",
+          "checksumValue": "4777de92457f14b5411b5c294b00f47c684d354028960cd9b287135af689b92e"
+        }
+      ]
+    },
+    {
+      "SPDXID": "SPDXRef-File-4c1dfe1ecda6847c",
+      "fileName": "./references/collibra-design-details.md",
+      "checksums": [
+        {
+          "algorithm": "SHA256",
+          "checksumValue": "c5da62ad3b2755f67b92007496df8e2841387dc1508943755f468a3447dfa253"
+        }
+      ]
+    },
+    {
+      "SPDXID": "SPDXRef-File-02c45ea7f667b5ef",
+      "fileName": "./references/collibra-refine-details.md",
+      "checksums": [
+        {
+          "algorithm": "SHA256",
+          "checksumValue": "e4d92525021255db85ec443b4abdf38e6510978024afb141ddaf859bd6ec54b7"
+        }
+      ]
+    },
+    {
+      "SPDXID": "SPDXRef-File-0ece0bb25ad9e4fb",
+      "fileName": "./references/collibra-review-details.md",
+      "checksums": [
+        {
+          "algorithm": "SHA256",
+          "checksumValue": "58481afd4707455ca36951d812cf8225b981e44aef472a66ee8a25a0e91963af"
+        }
+      ]
+    },
+    {
       "SPDXID": "SPDXRef-File-db3537f2d5545756",
       "fileName": "./references/contract-index.md",
       "checksums": [
@@ -649,7 +699,7 @@
       "checksums": [
         {
           "algorithm": "SHA256",
-          "checksumValue": "d789f2a28d91851c3b79998ac5ee712fb799073d1e897881e76cb3ee9dd56ee0"
+          "checksumValue": "0f0cc9762c00b906a0bd9ffb27428e479208d2605e4e0bae96faf9f934af9390"
         }
       ]
     },
@@ -659,7 +709,7 @@
       "checksums": [
         {
           "algorithm": "SHA256",
-          "checksumValue": "42ecf0111736ae7267b9cc758815fade58d0c1072b7f7bba20f5c21ab88feb1f"
+          "checksumValue": "8a16984e83230a0debdcdcd4c1f64a3ba54ea64a42bd1dd85e9ff63787f4a17f"
         }
       ]
     },
@@ -669,7 +719,7 @@
       "checksums": [
         {
           "algorithm": "SHA256",
-          "checksumValue": "74b1c5e4cdd08fadc5d21713006aa8ecb17e043baf01025b028c4195861a47d4"
+          "checksumValue": "2540094c0cc4425ce1de87399600a981c4543c04fd47aa8300ce5370b436f0de"
         }
       ]
     },
@@ -679,17 +729,7 @@
       "checksums": [
         {
           "algorithm": "SHA256",
-          "checksumValue": "21e02b32e3191b431456de8efec00854e2642fc5a45f35851debc4d465ac4f3d"
-        }
-      ]
-    },
-    {
-      "SPDXID": "SPDXRef-File-76c74922b3f67b00",
-      "fileName": "./skills/collibra-simplify/SKILL.md",
-      "checksums": [
-        {
-          "algorithm": "SHA256",
-          "checksumValue": "0aefe09183f003befc036845244b8f3bca18561ec155d36fb6e2861148760bbf"
+          "checksumValue": "fde87693500f68434c5fc77c56f3ef181b430a0d2b548f6080afaae79300b3ef"
         }
       ]
     },
@@ -699,7 +739,17 @@
       "checksums": [
         {
           "algorithm": "SHA256",
-          "checksumValue": "3e8a281c45142f892e13156316b836c9b9cb29d8363a765cc481d474c7c42544"
+          "checksumValue": "c38da4dc08319d472f0731cc7a600046252370d1b8cf700dc931c7089c3cacf4"
+        }
+      ]
+    },
+    {
+      "SPDXID": "SPDXRef-File-10d25f5bca367d9c",
+      "fileName": "./skills/collibra-sop/references/details.md",
+      "checksums": [
+        {
+          "algorithm": "SHA256",
+          "checksumValue": "cd07e0116f9a5843a3d0443953ed99e6b3028b69ac8f62742d916c76de65914c"
         }
       ]
     }

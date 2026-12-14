@@ -2538,7 +2538,7 @@ export function parseRoute(hash) {
   const [path, query = ""] = hash.replace(/^#/, "").split("?");
   const [rawPage, item] = path.split("/");
   const aliases = { overview: "home", "system-map": "home", foundations: "brand", voices: "brand", adoption: "start", principles: "brand" };
-  const page = aliases[rawPage] || (["home", "make", "studio", "playground", "org-charts", "documents", "examples", "brand", "catalog", "start", "google-workspace"].includes(rawPage) ? rawPage : "home");
+  const page = aliases[rawPage] || (["home", "make-deck", "layouts", "native-outputs", "make", "studio", "playground", "org-charts", "documents", "examples", "brand", "catalog", "start", "google-workspace"].includes(rawPage) ? rawPage : "home");
   const params = new URLSearchParams(query);
   const area = ["foundations", "content", "visual", "ui", "ux"].includes(params.get("area")) ? params.get("area") : "all";
   const number = Number(params.get("page"));
@@ -2732,7 +2732,6 @@ function renderHome() {
     ["design", "Find the right guidance", "Choose the smallest useful set of design rules for your task.", "Which guidance should I use for a team onboarding guide?"],
     ["create", "Make a first version", "Build an Artifact, an outline, or a structure you can adjust.", "Make a dashboard from this example data. Label its limits."],
     ["refine", "Make the writing ready", "Shape a draft for the audience. Keep its facts and meaning.", "Refine this announcement for colleagues new to the project."],
-    ["simplify", "Explain it plainly", "Reduce technical complexity without losing important detail.", "Explain this process for a nontechnical reader. Keep the caveats."],
     ["review", "Check before sharing", "Get ranked, evidence-backed findings. No silent edits.", "Review this deck outline for clarity, brand, and accessibility."],
   ];
   skills.forEach(([id, title, description, example]) => { const card = node("article", "skill-card"); card.append(node("code", null, id === "orgchart" ? id : `collibra-${id}`), node("h3", null, title), node("p", null, description), node("p", "caption", `Try: “${example}”`)); $("#skill-cards").append(card); });
@@ -2872,7 +2871,7 @@ function route(focus = false) {
   }
   document.querySelectorAll("[data-page]").forEach(e => { e.hidden = e.id !== next.page; });
   document.querySelectorAll(".site-nav a").forEach(a => { if (parseRoute(a.hash).page === (next.page === "google-workspace" ? "start" : next.page)) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current"); });
-  document.title = `Collibra design suite | ${{home: "Make it clear", "org-charts": "Org charts", documents: "Document examples", make: "Make something", studio: "Design studio", playground: "Try interface states", examples: "Try examples", brand: "Learn the brand", catalog: "Guidance library", start: "Use in Claude", "google-workspace": "Google Workspace setup"}[next.page]}`;
+  document.title = `Collibra design suite | ${{home: "Make it clear", "make-deck": "Make a deck", layouts: "Layouts and visuals", "native-outputs": "Native outputs", "org-charts": "Org charts", documents: "Document examples", make: "Make something", studio: "Design studio", playground: "Try interface states", examples: "Try examples", brand: "Learn the brand", catalog: "Guidance library", start: "Use in Claude", "google-workspace": "Google Workspace setup"}[next.page]}`;
   if (next.page === "org-charts") renderOrgCharts();
   if (next.page === "documents") renderDocuments();
   if (next.page === "google-workspace") renderWorkspace();

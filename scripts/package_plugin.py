@@ -14,7 +14,7 @@ from pathlib import Path
 
 REQUIRED_SKILLS = {
     "collibra-create", "collibra-design", "collibra-refine",
-    "collibra-review", "collibra-simplify", "collibra-sop",
+    "collibra-review", "collibra-sop",
 }
 ROOT_FILES = {"CHANGELOG.md", "LICENSE.md", "NOTICE", "README.md", "SBOM.spdx.json"}
 EXACT_FILES = {
@@ -64,6 +64,8 @@ def allowed(relative: Path) -> bool:
         return value in ROOT_FILES
     if relative.parts[0] in TREE_SUFFIXES:
         return relative.suffix.lower() in TREE_SUFFIXES[relative.parts[0]]
+    if relative.parts[:3] == ("skills", "collibra-sop", "references"):
+        return len(relative.parts) == 4 and relative.suffix == ".md"
     return (relative.parts[0] == "skills" and len(relative.parts) == 3
             and relative.parts[1] in REQUIRED_SKILLS and relative.parts[2] == "SKILL.md")
 
@@ -137,6 +139,7 @@ def package_sop(plugin: Path, output: Path) -> str:
     output.parent.mkdir(parents=True, exist_ok=True)
     sources = {
         "collibra-sop/SKILL.md": plugin / "skills/collibra-sop/SKILL.md",
+        "collibra-sop/references/details.md": plugin / "skills/collibra-sop/references/details.md",
         "collibra-sop/LICENSE.txt": plugin / "LICENSES/CC-BY-4.0.txt",
     }
     with zipfile.ZipFile(output, "w", compression=zipfile.ZIP_STORED) as archive:

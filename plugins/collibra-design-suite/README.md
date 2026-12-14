@@ -1,6 +1,6 @@
 # Collibra design suite
 
-Version `1.8.1`. See the [changelog](CHANGELOG.md) for package changes.
+Version `1.9.0`. See the [changelog](CHANGELOG.md) for package changes.
 
 Use the suite for Collibra design, guides, decks and writing. Relevant skills
 apply without being named. The source review check refreshes brand guidance
@@ -9,14 +9,13 @@ when its last successful review is missing or at least 60 days old. See
 
 The Collibra design suite helps people make content and experiences easier to
 understand, use, and trust. It brings the reader-first design contract into
-Claude for six jobs:
+Claude for five jobs:
 
 - write or revise an SOP or guide from sources or guided questions;
 - choose the right design, audience, medium, and accessibility guidance;
 - create and adjust an Artifact, dashboard, page, document structure, deck
   outline, diagram, UI flow, web app, speech, or data story;
-- refine emails, prompts, UI copy, briefs, and other Collibra-facing content;
-- simplify technical language without flattening the meaning; and
+- refine content and simplify technical language without flattening meaning; and
 - review a surface before it ships, with ranked, fixable findings.
 
 The suite returns the useful result first. Ask for `before and after`, `show the
@@ -54,8 +53,7 @@ plugin memory backend, automatic capture, or hidden persistence is added.
 | `collibra-sop` | Create or revise an SOP, employee guide, or Quick Task from sources or guided questions. |
 | `collibra-design` | You are building or structuring a product, page, flow, document, deck, data surface, or AI experience. |
 | `collibra-create` | You want Claude to create and iteratively adjust an Artifact, dashboard, page, document structure, deck outline, diagram, UI flow, web app, speech, or data story. |
-| `collibra-refine` | You say “refine this,” “tone this,” “humanize this,” or ask for a clearer email, prompt, UI copy, or brief. |
-| `collibra-simplify` | You explicitly ask for plain English, less technical language, or a simpler explanation. |
+| `collibra-refine` | You ask to refine writing or explain it in plain English while preserving meaning. |
 | `collibra-review` | You ask for a design, content, accessibility, or pre-ship review. |
 
 ## Boundaries
