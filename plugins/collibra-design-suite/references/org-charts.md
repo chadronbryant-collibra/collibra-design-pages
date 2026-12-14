@@ -107,7 +107,7 @@ export or pasted roster is supported. Do not claim an unavailable connector.
 
 ## Connected enterprise lane
 
-Workato/Airo or another approved adapter can supply an authorized roster and
+An approved adapter can supply an authorized roster and
 expose preview/create/status operations to a chat client. The deployment owns
 caller identity, scope and field authorization, pagination, freshness,
 revocation, retention and delivery permissions. A user-supplied email or manager

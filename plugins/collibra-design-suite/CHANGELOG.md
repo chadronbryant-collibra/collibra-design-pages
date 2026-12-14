@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.8.1 (2026-12-14)
+
+- Remove named third-party systems from public text; correct the skill count to six.
+
 ## 1.8.0 (2026-12-09)
 
 - Refine files after reading the current version in full. Report review

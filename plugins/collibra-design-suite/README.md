@@ -1,6 +1,6 @@
 # Collibra design suite
 
-Version `1.8.0`. See the [changelog](CHANGELOG.md) for package changes.
+Version `1.8.1`. See the [changelog](CHANGELOG.md) for package changes.
 
 Use the suite for Collibra design, guides, decks and writing. Relevant skills
 apply without being named. The source review check refreshes brand guidance
@@ -9,7 +9,7 @@ when its last successful review is missing or at least 60 days old. See
 
 The Collibra design suite helps people make content and experiences easier to
 understand, use, and trust. It brings the reader-first design contract into
-Claude for seven jobs:
+Claude for six jobs:
 
 - write or revise an SOP or guide from sources or guided questions;
 - choose the right design, audience, medium, and accessibility guidance;
@@ -103,7 +103,7 @@ and `LICENSES/`.
 
 | Location | Use it for |
 | --- | --- |
-| [skills/](skills/) | The seven sets of instructions Claude uses for your task. |
+| [skills/](skills/) | The six sets of instructions Claude uses for your task. |
 | [references/contract-index.md](references/contract-index.md) | Find the guidance behind a design choice. |
 | [references/catalog/](references/catalog/) | Browse the bundled guidance offline. |
 | [examples/README.md](examples/README.md) | Try a prompt and compare worked outputs with made-up content. |

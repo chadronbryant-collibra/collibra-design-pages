@@ -9,7 +9,7 @@ description: >-
   Use for procedure writing, not executing the HR process or changing policy.
 license: CC-BY-4.0
 metadata:
-  version: "1.8.0"
+  version: "1.8.1"
 ---
 
 # Write a useful SOP or guide
@@ -149,7 +149,7 @@ silently or copy a disputed step into an actionable procedure.
 
 A source may be outdated. Flag the precise step and question privately; do not
 claim to have verified a live system from a document or transcript. Writing an
-SOP never authorizes running its Workday, payroll, benefits or access actions.
+SOP never authorizes running its HR system, payroll, benefits or access actions.
 
 ## Use the smallest helpful format
 
