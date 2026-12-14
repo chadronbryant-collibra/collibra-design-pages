@@ -1,14 +1,12 @@
 ---
 name: collibra-design
 description: >-
-  Apply Collibra's reader-first design contracts to product UI, UX flows, web
-  pages, documents, slide decks, data communication, prompts, and AI-assisted
-  experiences. Use when a request asks to build, structure, review, or choose a
-  design pattern, audience, tone, accessibility behavior, state, or evidence
-  boundary; do not use for a prose-only rewrite when no design decision is
-  needed.
+  Choose a Collibra design pattern and make a web app, Artifact, dashboard,
+  prototype, diagram, UI flow or data story. Apply reader-first contracts for
+  audience, tone, accessibility, state and evidence boundary. In Collibra Workspace, Office files route
+  to collibra-deck, collibra-doc and collibra-sheet. Not for a prose-only rewrite.
 metadata:
-  version: "1.9.1"
+  version: "1.10.0"
 ---
 
 # Collibra design
@@ -18,12 +16,12 @@ user need not name it. Respect explicit user preferences and use only the
 smallest relevant guidance. Before brand-dependent work, follow
 `../../references/brand-refresh.md`, including its 60-day source review check.
 
-
 Use the design suite as a practical decision layer. Start with the person's
-task and the meaning they need, then choose only the contracts that help them
-act. Read `../../references/contract-index.md` first. Read the relevant
-bundled catalog under `../../references/catalog/` when a concrete component,
-pattern, visual capability, or content rule matters.
+task and the meaning they need, then create the smallest complete surface that
+helps them act. Read `../../references/contract-index.md` and
+`../../references/creation-playbook.md` first, then only the catalog slices
+under `../../references/catalog/` that the medium needs. For a web app, also
+read `../../references/web-app-playbook.md`.
 
 For an SOP, employee/manager task guide or linked Quick Task, use the bundled
 `collibra-sop` skill for the procedure workflow and apply the relevant design
@@ -39,6 +37,5 @@ Complete the six checks in
 `../../references/catalog/content/authoring-review.schema.json` before a
 content-ready claim. Record missing native or rendered inspection as
 `not-checked` in the private handoff; a useful draft may still be delivered.
-
 
 Continue with the detailed guidance in `../../references/collibra-design-details.md`.

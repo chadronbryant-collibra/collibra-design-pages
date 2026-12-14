@@ -2,7 +2,7 @@
 
 ## Initial request
 
-> Use `collibra-create` to create a single-file, offline executive dashboard
+> Use `collibra-design` to create a single-file, offline executive dashboard
 > Artifact from `data.json`. The reader is a program lead deciding where to
 > intervene this week. Treat every metric as example and proposed.
 

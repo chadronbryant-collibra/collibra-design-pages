@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.10.0 (2026-12-14)
+
+- Fold `collibra-create` into `collibra-design`. The `collibra-create` skill and its details reference are removed; `collibra-design` now covers choosing a pattern and making a web app, Artifact, dashboard, prototype, diagram, UI flow or data story.
+- Office files route to `collibra-deck`, `collibra-doc` and `collibra-sheet`; review stays with `collibra-review`.
+
 ## 1.9.1 (2026-12-14)
 
 - Review stops when an artifact exposes real customer, employee or credential data.

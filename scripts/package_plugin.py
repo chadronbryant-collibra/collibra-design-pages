@@ -13,8 +13,7 @@ import zipfile
 from pathlib import Path
 
 REQUIRED_SKILLS = {
-    "collibra-create", "collibra-design", "collibra-refine",
-    "collibra-review", "collibra-sop",
+    "collibra-design", "collibra-refine", "collibra-review", "collibra-sop",
 }
 ROOT_FILES = {"CHANGELOG.md", "LICENSE.md", "NOTICE", "README.md", "SBOM.spdx.json"}
 EXACT_FILES = {

@@ -1,6 +1,6 @@
 # Collibra design suite
 
-Version `1.9.1`. See the [changelog](CHANGELOG.md) for package changes.
+Version `1.10.0`. See the [changelog](CHANGELOG.md) for package changes.
 
 Use the suite for Collibra design, guides, decks and writing. Relevant skills
 apply without being named. The source review check refreshes brand guidance
@@ -51,8 +51,7 @@ plugin memory backend, automatic capture, or hidden persistence is added.
 | Skill | Use it when |
 |---|---|
 | `collibra-sop` | Create or revise an SOP, employee guide, or Quick Task from sources or guided questions. |
-| `collibra-design` | You are building or structuring a product, page, flow, document, deck, data surface, or AI experience. |
-| `collibra-create` | You want Claude to create and iteratively adjust an Artifact, dashboard, page, document structure, deck outline, diagram, UI flow, web app, speech, or data story. |
+| `collibra-design` | You want to choose a design pattern and make a web app, Artifact, dashboard, prototype, diagram, UI flow, or data story. In Collibra Workspace, Office files go to `collibra-deck`, `collibra-doc` and `collibra-sheet`. |
 | `collibra-refine` | You ask to refine writing or explain it in plain English while preserving meaning. |
 | `collibra-review` | You ask for a design, content, accessibility, or pre-ship review. |
 
@@ -101,7 +100,7 @@ and `LICENSES/`.
 
 | Location | Use it for |
 | --- | --- |
-| [skills/](skills/) | The six sets of instructions Claude uses for your task. |
+| [skills/](skills/) | The four sets of instructions Claude uses for your task. |
 | [references/contract-index.md](references/contract-index.md) | Find the guidance behind a design choice. |
 | [references/catalog/](references/catalog/) | Browse the bundled guidance offline. |
 | [examples/README.md](examples/README.md) | Try a prompt and compare worked outputs with made-up content. |
