@@ -9,7 +9,7 @@
   <link rel="icon" type="image/png" href="favicon-32.png?v=20261007" sizes="32x32" />
   <link rel="icon" type="image/svg+xml" href="favicon.svg?v=20261007" sizes="any" />
   <link rel="apple-touch-icon" href="apple-touch-icon.png?v=20261007" sizes="180x180" />
-  <link rel="stylesheet" href="styles.css?v=20261214-library" />
+  <link rel="stylesheet" href="styles.css?v=20261214-canvas" />
 </head>
 <body>
   <a class="skip-link" href="#main">Skip to content</a>
@@ -25,7 +25,7 @@
     <p id="load-status" class="load-status" role="status">Loading brand guidance…</p>
     <section id="home" class="page" data-page aria-labelledby="home-title">
       <div class="hero">
-        <div class="hero-copy"><p class="eyebrow">COLLIBRA DESIGN SUITE</p><h1 id="home-title" tabindex="-1">Clearer work.<br>Start with a design.</h1><p class="lede">Build a page from reusable blocks, try a color palette or start from a complete document.</p><div class="actions"><a class="button primary" href="#studio/compose">Open Design Studio →</a><a class="button secondary" href="#documents/internal-sop">Explore documents</a></div><p class="access-note">Work in your browser. Export your design as HTML or save a project to edit later.</p></div>
+        <div class="hero-copy"><p class="eyebrow">COLLIBRA DESIGN SUITE</p><h1 id="home-title" tabindex="-1">Clearer work.<br>Start with a design.</h1><p class="lede">Build a page from reusable blocks, try a color palette or start from a complete document.</p><div class="actions"><a class="button primary" href="#studio/compose">Open Design Studio →</a><a class="button secondary" href="#studio/canvas">Open canvas</a><a class="button secondary" href="#documents/internal-sop">Explore documents</a></div><p class="access-note">Work in your browser. Export your design as HTML or save a project to edit later.</p></div>
         <section id="hero-showcase" class="hero-preview showcase" role="region" aria-roledescription="carousel" aria-label="Design Suite examples">
           <div class="preview-caption"><span>EXAMPLE DATA · FOUR WAYS TO CREATE</span><span id="showcase-position">1 / 4</span></div>
           <div class="showcase-panels">
@@ -73,6 +73,8 @@
       <div class="ds-head">
         <h1 id="studio-title" tabindex="-1">Design studio</h1>
         <div class="ds-tools" hidden>
+          <button id="ds-generate" aria-haspopup="dialog">Generate theme</button>
+          <button id="ds-tokens" aria-haspopup="dialog">Token sets</button>
           <button id="ds-undo" disabled>Undo</button><button id="ds-redo" disabled>Redo</button><button id="ds-reset" disabled>Reset theme</button>
           <button id="ds-import">Import</button><input type="file" id="ds-file" accept=".json,application/json" hidden>
           <button id="ds-export" class="ds-primary">Export ↓</button>
@@ -81,6 +83,28 @@
       <p id="ds-loading">The studio needs the design tokens. If they don’t load, reload the atlas.</p>
       <p id="ds-feedback" role="status"></p>
       <div class="ds-workspace" hidden>
+        <aside id="ds-layers" aria-label="Canvas inspector" hidden>
+          <div class="ds-row"><h2>Layers</h2><small id="ds-layer-count"></small></div>
+          <div id="ds-layer-list" role="group" aria-label="Select a layer"></div>
+          <div class="ds-section">
+            <small id="ds-layer-type"></small>
+            <h2 id="ds-layer-title"></h2>
+            <strong>Row width</strong>
+            <div id="ds-spans" role="group" aria-label="Row width">
+              <button value="third" aria-label="⅓ One third">⅓</button>
+              <button value="half" aria-label="½ Half">½</button>
+              <button value="two-thirds" aria-label="⅔ Two thirds">⅔</button>
+              <button value="wide">Full</button>
+            </div>
+            <div id="ds-layer-actions"></div>
+            <div class="ds-tools"><button id="ds-wrap">Wrap in group</button><button id="ds-unwrap">Ungroup</button></div>
+            <p id="ds-layer-message" role="status"></p>
+          </div>
+          <div class="ds-section">
+            <label><input type="checkbox" id="ds-grid"> Show six-column grid</label>
+            <p class="ds-note">Select a block to resize it. Drag the right edge or choose a width. Narrow rows stack. Use Build a page to return to theme settings.</p>
+          </div>
+        </aside>
         <div class="ds-settings">
           <h2>Theme</h2>
           <div id="ds-presets"></div>
@@ -115,6 +139,7 @@
           <div class="ds-mode" role="group" aria-label="Studio mode">
             <button id="ds-examples" aria-pressed="true">Try examples</button>
             <button id="ds-compose" aria-pressed="false">Build a page</button>
+            <button id="ds-canvas" aria-pressed="false">Canvas</button>
             <button id="ds-browse" aria-haspopup="dialog">Browse library</button>
             <button id="ds-compare" aria-haspopup="dialog">Compare themes</button>
             <button id="ds-preview" hidden aria-pressed="false">Preview page</button>
@@ -194,19 +219,42 @@
           <p class="ds-note">Prototype themes use local fonts with system fallbacks. Check focus, controls and charts in your own layout. The text checks cover only the pairs listed here.</p>
         </div>
       </div>
+      <dialog id="ds-tokens-dialog" aria-labelledby="ds-tokens-title">
+        <div class="ds-head"><h2 id="ds-tokens-title">Token sets</h2><button id="ds-token-close">Close</button></div>
+        <p>Save the current colors, type and layout together. Reuse only the values you need across projects.</p>
+        <div class="ds-tools">
+          <input id="ds-token-name" aria-label="Set name" placeholder="Set name" maxlength="48">
+          <button class="ds-primary" id="ds-token-save">Save current</button>
+          <button id="ds-token-import">Import tokens</button>
+          <input type="file" accept=".json,application/json" id="ds-token-file" hidden>
+        </div>
+        <p id="ds-token-status" role="status"></p>
+        <p id="ds-token-empty">No sets yet. Name your first set or import a Studio token file.</p>
+        <div id="ds-token-picker" hidden>
+          <div class="ds-tools"><select id="ds-token-sets" aria-label="Saved set"></select>
+            <button id="ds-token-export">Export set</button><button id="ds-token-remove">Remove</button>
+          </div>
+          <div class="ds-tools"><strong>Use from this set</strong>
+            <button id="ds-token-all">Select all</button><button id="ds-token-none">Clear selection</button>
+          </div>
+          <div id="ds-token-list"></div>
+          <div class="ds-row"><span id="ds-token-score" role="status"></span><button id="ds-token-use" class="ds-primary">Apply selection</button></div>
+        </div>
+        <p class="ds-note">Sets stay in this tab. Export each set before reloading. Import accepts Studio’s DTCG subset with opaque sRGB colors, font stacks and pixel dimensions up to 32 KiB.</p>
+      </dialog>
       <dialog id="ds-inspector" aria-labelledby="ds-edit-title">
         <form>
           <h2 id="ds-edit-title">Edit block</h2>
           <label>Heading<input id="ds-heading" required maxlength="100"></label>
           <label>Content<textarea id="ds-content" required rows="5" maxlength="600"></textarea></label>
           <p id="ds-hint" class="ds-note"></p>
-          <label>Width<select id="ds-span"><option value="wide">Full row</option><option value="half">Half row</option></select></label>
+          <label>Width<select id="ds-span"><option value="wide">Full row</option><option value="two-thirds">Two thirds</option><option value="half">Half row</option><option value="third">One third</option></select></label>
           <div class="ds-tools"><button type="submit" class="ds-primary">Save block</button><button type="button" id="ds-dismiss">Cancel</button></div>
         </form>
       </dialog>
       <dialog id="ds-dialog" aria-labelledby="ds-export-title">
         <div class="ds-head"><h2 id="ds-export-title">Export theme</h2><button id="ds-close">Close</button></div>
-        <label>Format <select id="ds-format"><option value="css">CSS variables</option><option value="json">Theme JSON</option><option value="report">Rendered style report</option><option value="brief">Design prompt</option><option value="project">Project JSON</option><option value="html">Page HTML</option></select></label>
+        <label>Format <select id="ds-format"><option value="css">CSS variables</option><option value="json">Theme JSON</option><option value="tokens">Design tokens</option><option value="report">Rendered style report</option><option value="brief">Design prompt</option><option value="project">Project JSON</option><option value="html">Page HTML</option></select></label>
         <p id="ds-help"></p>
         <textarea aria-label="Export content" readonly spellcheck="false"></textarea>
         <div class="ds-tools"><button id="ds-copy">Copy</button><button class="ds-primary" id="ds-download">Download</button><span role="status" id="ds-copied"></span></div>
@@ -315,6 +363,6 @@
   </main>
   <footer class="site-footer"><p>Collibra design suite <span>· Practical guidance for the work you share</span></p><div><a href="#start">Help &amp; installation</a><a href="https://github.com/chadronbryant-collibra/collibra-design-pages">Source &amp; licenses ↗</a></div><p class="caption">Guidance and examples are CC BY 4.0; code is Apache-2.0. Collibra trademarks, restricted assets, and licensed fonts are excluded.</p></footer>
   <noscript><p class="noscript-message">Interactive examples need JavaScript. You can still <a href="https://github.com/chadronbryant-collibra/collibra-design-pages/blob/main/README.md">read installation instructions and the guidance in the public repository</a>.</p></noscript>
-  <script type="module" src="app.js?v=20261214-library"></script>
+  <script type="module" src="app.js?v=20261214-canvas"></script>
 </body>
 </html>

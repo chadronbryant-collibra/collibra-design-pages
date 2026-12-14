@@ -6,32 +6,88 @@ const catalog = {
   text: ["Text", "Where to start", "Read the brief and bring one question to the review.", "wide"],
   tasks: ["Checklist", "Before the session", "Confirm the goal\nTest the form\nShare the prototype", "half"],
   faq: ["Disclosure", "What happens next?", "After the session, share the decisions and send each owner their next step.", "half"],
-  steps: ["Steps", "How to get started", "Choose a theme\nArrange the blocks\nExport your page", "wide"]
+  steps: ["Steps", "How to get started", "Choose a theme\nArrange the blocks\nExport your page", "wide"],
+  group: ["Group", "Project overview"]
 };
 const maxBlocks = 24;
 const motions = { fade: "Fade in", rise: "Rise", slide: "Slide in" };
 function newBlock(kind) {
   const [, heading, content, span] = catalog[kind];
+  if (kind === "group") return { kind, heading, children: ["metric", "note"].map(newBlock), span: "wide" };
   return { kind, heading, content, span };
 }
 export function initialLayout() {
   return ["intro", "metric", "note", "tasks", "faq"].map(newBlock);
 }
+export function countBlocks(blocks) {
+  return blocks.reduce((n, b) => n + 1 + (b.children ? countBlocks(b.children) : 0), 0);
+}
 export function parseLayout(blocks) {
   const validText = (text, limit) => typeof text === "string" && text.trim() && text.length <= limit && !text.includes("\0");
-  if (!Array.isArray(blocks) || !blocks.length || blocks.length > maxBlocks) throw new Error("Use 1 to 24 blocks.");
-  return blocks.map(b => {
-    const hasMotion = b && Object.hasOwn(b, "motion");
-    if (!b || Object.keys(b).length !== (hasMotion ? 5 : 4) ||
-        (hasMotion && (typeof b.motion !== "string" || !Object.hasOwn(motions, b.motion))) ||
-        typeof b.kind !== "string" || !Object.hasOwn(catalog, b.kind) ||
-        !validText(b.heading, 100) || !validText(b.content, 600) || !["half", "wide"].includes(b.span)) {
-      throw new Error("Check the block type, heading, content, width and motion.");
+  let remaining = maxBlocks;
+  function parseList(list, depth) {
+    if (!Array.isArray(list) || !list.length || list.length > remaining) {
+      throw new Error("Use 1 to 24 blocks in total. Each group needs at least one block.");
     }
-    const block = { kind: b.kind, heading: b.heading, content: b.content, span: b.span };
-    if (hasMotion) block.motion = b.motion;
-    return block;
-  });
+    remaining -= list.length;
+    return Array.from(list, b => {
+      const group = b?.kind === "group";
+      const fields = ["kind", "heading", group ? "children" : "content", "span"];
+      const hasMotion = b && Object.hasOwn(b, "motion");
+      if (!b || Object.keys(b).length !== fields.length + Number(hasMotion) || !fields.every(k => Object.hasOwn(b, k)) ||
+          (hasMotion && (typeof b.motion !== "string" || !Object.hasOwn(motions, b.motion))) ||
+          typeof b.kind !== "string" || !Object.hasOwn(catalog, b.kind) || !validText(b.heading, 100) ||
+          (!group && !validText(b.content, 600)) || !["half", "wide", "third", "two-thirds"].includes(b.span)) {
+        throw new Error("Check the block type, heading, content, width and motion.");
+      }
+      if (group && depth >= 2) throw new Error("Use up to two levels of groups.");
+      const block = { kind: b.kind, heading: b.heading };
+      if (group) block.children = parseList(b.children, depth + 1);
+      else block.content = b.content;
+      block.span = b.span;
+      if (hasMotion) block.motion = b.motion;
+      return block;
+    });
+  }
+  return parseList(blocks, 0);
+}
+
+function listAt(blocks, parent) {
+  return parent.reduce((list, i) => list?.[i]?.children, blocks);
+}
+function blockAt(blocks, path) {
+  return listAt(blocks, path.slice(0, -1))?.[path.at(-1)];
+}
+function groupDepth(block) {
+  return block.children ? 1 + Math.max(...block.children.map(groupDepth)) : 0;
+}
+function canMove(blocks, from, to) {
+  const validPath = path => Array.isArray(path) && path.length > 0 && path.length <= 3 &&
+    path.every(i => Number.isInteger(i) && i >= 0);
+  if (!validPath(from) || !validPath(to)) return false;
+  const source = listAt(blocks, from.slice(0, -1));
+  const target = listAt(blocks, to.slice(0, -1));
+  const block = source?.[from.at(-1)];
+  if (!block || !target || to.at(-1) > target.length) return false;
+  if (source === target) return from.at(-1) !== to.at(-1) && to.at(-1) < target.length;
+  // A move cannot empty a group, create a cycle or exceed two levels of groups.
+  return source.length > 1 && !from.every((v, i) => v === to[i]) && to.length - 1 + groupDepth(block) <= 2;
+}
+
+// Paths refer to the original tree. Within one list, the last index is the final position.
+export function moveBlock(blocks, from, to) {
+  if (!canMove(blocks, from, to)) return null;
+  const next = parseLayout(blocks);
+  const source = listAt(next, from.slice(0, -1));
+  const target = listAt(next, to.slice(0, -1));
+  const [block] = source.splice(from.at(-1), 1);
+  target.splice(to.at(-1), 0, block);
+  // Removing a sibling before the target group changes its path.
+  const path = to.slice();
+  const level = from.length - 1;
+  if (from.length < to.length && from.slice(0, level).every((v, i) => v === to[i]) &&
+      from[level] < to[level]) path[level]--;
+  return { blocks: next, path };
 }
 
 // Extract literal candidates only. No stylesheet evaluation, URLs, imports or cascade.
@@ -107,9 +163,15 @@ export function initColorImport(get, make, roles, apply) {
 }
 
 const pageCSS = [
-  ".ds-page{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--ds-space);padding:var(--ds-space);overflow-wrap:anywhere}",
+  ".ds-page,.ds-children{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:var(--ds-space);overflow-wrap:anywhere}",
+  ".ds-page{padding:var(--ds-space)}",
+  ".ds-children{margin-top:var(--ds-space)}",
+  ".ds-body.ds-group{container-type:inline-size;border:1px solid var(--ds-tint);padding:var(--ds-space)}",
   ".ds-unit{min-width:0;display:flex;flex-direction:column}",
   ".ds-wide{grid-column:1/-1}",
+  ".ds-half{grid-column:span 3}",
+  ".ds-third{grid-column:span 2}",
+  ".ds-two-thirds{grid-column:span 4}",
   ".ds-body{flex:1;box-sizing:border-box;background:var(--ds-paper);color:var(--ds-ink);border-radius:var(--ds-radius);padding:1.3em}",
   ".ds-body h2,.ds-body p{margin:0;color:inherit;letter-spacing:normal;font-family:inherit;font-size:1em;font-weight:inherit;line-height:1.45;white-space:pre-line}",
   ".ds-body h2,.ds-body summary{font-weight:700;font-size:1.12em;line-height:1.25}",
@@ -132,7 +194,7 @@ const pageCSS = [
   ".ds-unit[data-motion=rise]{animation:ds-rise 220ms ease-out}",
   ".ds-unit[data-motion=slide]{animation:ds-slide 220ms ease-out}",
   "}",
-  "@container(max-width:36rem){.ds-page{grid-template-columns:minmax(0,1fr);padding:3cqw}.ds-body{padding:1em}}"
+  "@container(max-width:36rem){.ds-page,.ds-children{grid-template-columns:minmax(0,1fr)}.ds-unit{grid-column:1/-1}.ds-page{padding:3cqw}.ds-body{padding:1em}}"
 ].join("\n");
 
 function blockContent(make, block) {
@@ -140,6 +202,7 @@ function blockContent(make, block) {
   const body = make(kind === "faq" ? "details" : "section");
   body.className = "ds-body ds-" + (kind === "note" ? "note-block" : kind);
   body.append(make(kind === "faq" ? "summary" : "h2", heading));
+  if (kind === "group") return body;
   if (kind === "tasks" || kind === "steps") {
     const list = make(kind === "steps" ? "ol" : "div");
     for (const line of content.split("\n").filter(line => line.trim())) {
@@ -161,7 +224,7 @@ export function initComposer(get, make, read, change) {
   const page = get("page"), dialog = get("inspector"), picker = get("kind");
   const style = make("style", pageCSS);
   document.head.append(style);
-  let editing = -1, dragging = -1, clean = false;
+  let editing, dragging, clean = false;
   for (const [kind, [name]] of Object.entries(catalog)) picker.add(new Option(name, kind));
   const motionLabel = make("label", "Entrance motion");
   const motion = make("select");
@@ -175,11 +238,14 @@ export function initComposer(get, make, read, change) {
   replay.hidden = true;
   get("preview").after(replay);
   const motionAllowed = matchMedia("(prefers-reduced-motion: no-preference)");
-  function edit(index) {
-    editing = index;
-    const block = read()[index];
+  function edit(path) {
+    editing = path;
+    const block = blockAt(read(), path);
     get("edit-title").textContent = "Edit " + catalog[block.kind][0].toLowerCase();
-    for (const key of ["heading", "content", "span"]) get(key).value = block[key];
+    get("heading").value = block.heading;
+    get("span").value = block.span;
+    get("content").disabled = get("content").closest("label").hidden = block.kind === "group";
+    get("content").value = block.content ?? "";
     motion.value = block.motion ?? "";
     get("hint").textContent = ["steps","tasks"].includes(block.kind) ? "Use one line per item." : "";
     dialog.showModal();
@@ -188,88 +254,157 @@ export function initComposer(get, make, read, change) {
   get("dismiss").onclick = () => dialog.close();
   dialog.querySelector("form").onsubmit = event => {
     event.preventDefault();
-    const blocks = read().slice();
+    const blocks = parseLayout(read());
+    const block = blockAt(blocks, editing);
     const heading = get("heading").value.trim(), content = get("content").value.trim();
-    if (!heading || !content) { get("hint").textContent = "Enter both a heading and content."; return; }
-    blocks[editing] = { ...blocks[editing], heading, content, span: get("span").value };
-    if (motion.value) blocks[editing].motion = motion.value;
-    else delete blocks[editing].motion;
+    if (!heading || (!block.children && !content)) {
+      get("hint").textContent = block.children ? "Enter a heading." : "Enter both a heading and content.";
+      return;
+    }
+    block.heading = heading;
+    if (!block.children) block.content = content;
+    block.span = get("span").value;
+    if (motion.value) block.motion = motion.value;
+    else delete block.motion;
     dialog.close();
     apply(blocks, editing);
   };
-  function apply(blocks, index) {
+  const number = path => path.map(i => i + 1).join(".");
+  function apply(blocks, path) {
     change(blocks);
-    const position = Math.min(blocks.length - 1, index);
-    page.children[position].querySelector("button").focus();
-    get("page-status").textContent = "Block " + (position + 1) + " of " + blocks.length + " selected.";
+    page.dispatchEvent(new CustomEvent("ds-select", { detail: path.join(".") }));
+    page.querySelector('[data-path="' + path.join(".") + '"] button').focus();
+    get("page-status").textContent = "Block " + number(path) + " selected. " + countBlocks(blocks) + " of 24 blocks used.";
   }
   function move(from, to) {
-    const blocks = read().slice();
-    if (from < 0 || to < 0 || to >= blocks.length || from === to) return;
-    blocks.splice(to, 0, blocks.splice(from, 1)[0]);
-    apply(blocks, to);
+    const result = moveBlock(read(), from, to);
+    if (result) apply(result.blocks, result.path);
   }
-  get("add").onclick = () => apply([...read(), newBlock(picker.value)], read().length);
-  function unit(block, index, interactive) {
-    const el = make("div");
-    el.className = "ds-unit ds-" + block.span;
-    const content = blockContent(make, block);
-    if (interactive) {
-      content.dataset.measure = catalog[block.kind][0];
-      const tools = make("div");
-      tools.className = "ds-block-tools";
-      const grip = make("span", "⠿");
-      grip.title = "Drag to move";
-      grip.draggable = true;
-      grip.setAttribute("aria-hidden", "true");
-      grip.ondragstart = event => {
-        dragging = index;
-        event.dataTransfer.setData("text/plain", String(index));
-        event.dataTransfer.effectAllowed = "move";
-      };
-      grip.ondragend = () => { dragging = -1; };
-      el.ondragover = event => {
-        if (dragging < 0) return;
-        event.preventDefault();
-        el.classList.add("ds-over");
-      };
-      el.ondragleave = () => el.classList.remove("ds-over");
-      el.ondrop = event => {
-        event.preventDefault();
-        el.classList.remove("ds-over");
-        move(dragging, index);
-        dragging = -1;
-      };
-      tools.append(grip);
-      const button = (text, name, action, disabled = false) => {
-        const b = make("button", text);
-        b.title = name;
-        b.setAttribute("aria-label", name + " block " + (index + 1));
-        b.onclick = action;
-        b.disabled = disabled;
-        tools.append(b);
-      };
-      button("Edit", "Edit", () => edit(index));
-      button("↑", "Move up", () => move(index,index-1), index === 0);
-      button("↓", "Move down", () => move(index,index+1), index === read().length - 1);
-      button("Duplicate", "Duplicate", () => {
-        const blocks = read().slice();
-        blocks.splice(index + 1, 0, { ...block });
-        apply(blocks, index + 1);
-      }, read().length >= maxBlocks);
-      button("×", "Remove", () => apply(read().filter((_, i) => i !== index), index), read().length === 1);
-      el.append(tools);
+  function add(parent) {
+    const blocks = parseLayout(read());
+    const list = listAt(blocks, parent);
+    list.push(newBlock(picker.value));
+    apply(blocks, [...parent, list.length - 1]);
+  }
+  get("add").onclick = () => add([]);
+  function updateAdd() {
+    const full = countBlocks(read()) + countBlocks([newBlock(picker.value)]) > maxBlocks;
+    get("add").disabled = full;
+    for (const button of page.querySelectorAll("[data-add-depth]")) {
+      button.disabled = full || (picker.value === "group" && button.dataset.addDepth === "2");
     }
-    el.append(content);
-    return el;
   }
-  function markMotion(grid) {
-    read().forEach((block, i) => {
-      if (block.motion) grid.children[i].dataset.motion = block.motion;
+  picker.onchange = updateAdd;
+
+  function editor(el, block, path) {
+    const parent = path.slice(0, -1), index = path.at(-1);
+    const siblings = listAt(read(), parent);
+    el.dataset.path = path.join(".");
+    const tools = make("div");
+    tools.className = "ds-block-tools";
+    const grip = make("span", "⠿");
+    grip.title = "Drag to move";
+    grip.draggable = true;
+    grip.setAttribute("aria-hidden", "true");
+    grip.ondragstart = event => {
+      dragging = path;
+      event.dataTransfer.setData("text/plain", el.dataset.path);
+      event.dataTransfer.effectAllowed = "move";
+    };
+    function resetDrag() {
+      dragging = null;
+      for (const target of page.querySelectorAll(".ds-over")) target.classList.remove("ds-over");
+    }
+    grip.ondragend = resetDrag;
+    function destination() {
+      if (!block.children) return path;
+      // Drop on the enclosing group to move a child out, or on another group to enter it.
+      if (dragging.length === path.length + 1 && path.every((v, i) => dragging[i] === v)) {
+        return [...parent, index + 1];
+      }
+      return [...path, block.children.length];
+    }
+    el.ondragover = event => {
+      event.stopPropagation();
+      if (!dragging || !canMove(read(), dragging, destination())) return;
+      event.preventDefault();
+      el.classList.add("ds-over");
+    };
+    el.ondragleave = () => el.classList.remove("ds-over");
+    el.ondrop = event => {
+      event.stopPropagation();
+      event.preventDefault();
+      if (dragging) move(dragging, destination());
+      resetDrag();
+    };
+    tools.append(grip);
+    const button = (text, name, action, disabled = false) => {
+      const b = make("button", text);
+      b.title = name;
+      b.setAttribute("aria-label", name + " block " + number(path));
+      b.onclick = action;
+      b.disabled = disabled;
+      tools.append(b);
+      return b;
+    };
+    button("Edit", "Edit", () => edit(path));
+    button("↑", "Move up", () => move(path, [...parent, index - 1]), index === 0);
+    button("↓", "Move down", () => move(path, [...parent, index + 1]), index === siblings.length - 1);
+    if (parent.length) {
+      const out = [...parent.slice(0, -1), parent.at(-1) + 1];
+      button("Out", "Move out of group", () => move(path, out), !canMove(read(), path, out));
+    }
+    const adjacent = [index - 1, index + 1].find(i => siblings[i]?.children);
+    if (adjacent !== undefined) {
+      const into = [...parent, adjacent, siblings[adjacent].children.length];
+      button("In", "Move into group", () => move(path, into), !canMove(read(), path, into));
+    }
+    if (block.children) button("Add here", "Add to", () => add(path)).dataset.addDepth = path.length;
+    button("Duplicate", "Duplicate", () => {
+      const blocks = parseLayout(read());
+      listAt(blocks, parent).splice(index + 1, 0, parseLayout([block])[0]);
+      apply(blocks, [...parent, index + 1]);
+    }, countBlocks(read()) + countBlocks([block]) > maxBlocks);
+    button("×", "Remove", () => {
+      const blocks = parseLayout(read());
+      const list = listAt(blocks, parent);
+      list.splice(index, 1);
+      apply(blocks, [...parent, Math.min(index, list.length - 1)]);
+    }, siblings.length === 1);
+    el.append(tools);
+  }
+  function units(blocks, parent, interactive) {
+    return blocks.map((block, index) => {
+      const path = [...parent, index];
+      const el = make("div");
+      el.className = "ds-unit ds-" + block.span;
+      const content = blockContent(make, block);
+      if (interactive) {
+        content.dataset.measure = catalog[block.kind][0];
+        editor(el, block, path);
+      }
+      if (block.children) {
+        const children = make("div");
+        children.className = "ds-children";
+        children.append(...units(block.children, path, interactive));
+        content.append(children);
+      }
+      el.append(content);
+      return el;
     });
   }
+  function markMotion(grid, blocks = read()) {
+    blocks.forEach((block, i) => {
+      const el = grid.children[i];
+      if (block.motion) el.dataset.motion = block.motion;
+      if (block.children) markMotion(el.querySelector(".ds-children"), block.children);
+    });
+  }
+  function hasMotion(block) {
+    return block.motion || block.children?.some(hasMotion);
+  }
   function updateReplay() {
-    replay.hidden = !clean || page.hidden || !motionAllowed.matches || !read().some(b => b.motion);
+    replay.hidden = !clean || page.hidden || !motionAllowed.matches || !read().some(hasMotion);
     if (replay.hidden) clearMotion();
   }
   function clearMotion() {
@@ -284,11 +419,11 @@ export function initComposer(get, make, read, change) {
     markMotion(page);
   };
   function render() {
-    get("add").disabled = read().length >= maxBlocks;
     get("library").hidden = clean || page.hidden;
     get("preview").textContent = clean ? "Edit page" : "Preview page";
     get("preview").setAttribute("aria-pressed", String(clean));
-    page.replaceChildren(...read().map((b,i) => unit(b,i,!clean)));
+    page.replaceChildren(...units(read(), [], !clean));
+    updateAdd();
     updateReplay();
   }
   function editMode() {
@@ -303,7 +438,7 @@ export function initComposer(get, make, read, change) {
   function layoutElement() {
     const grid = make("div");
     grid.className = "ds-page";
-    grid.append(...read().map((b,i) => unit(b,i,false)));
+    grid.append(...units(read(), [], false));
     return grid;
   }
   function html(css) {
@@ -368,6 +503,7 @@ export function parseLibrary(text, existing, parseLayout, rejectDuplicateJsonKey
 
 export function libraryCatalog() {
   const block = (kind, heading, content, span = "wide") => ({ kind, heading, content, span });
+  const group = (heading, children, span = "wide") => ({ kind: "group", heading, children, span });
   const entries = [
     ["Banner", block("intro", "A new workspace", "Find tools, schedules and guidance for your first week.")],
     ["Metric", block("metric", "Projects shipped", "24", "half")],
@@ -396,10 +532,39 @@ export function libraryCatalog() {
       block("steps", "Plan the hour", "Write the question\nSend the agenda\nReserve time to decide"),
       block("faq", "Who should join?", "Invite the people who will make and carry out the decision.", "half"),
       block("faq", "What should I send?", "Share the decision, owner and next deadline.", "half")
+    ]],
+    ["Launch dashboard", "Review three readiness measures and a nested list of release decisions.", [
+      block("intro", "Help center launch", "Decide whether the new guides are ready for readers."),
+      group("Launch review", [
+        group("Readiness", [
+          block("metric", "Guides edited", "18 of 20", "third"),
+          block("metric", "Broken links", "0", "third"),
+          block("metric", "Tests passed", "32 of 32", "third")
+        ]),
+        block("tasks", "Before publishing", "Edit the final two guides\nReview the release notes\nSchedule a launch check", "two-thirds"),
+        block("note", "Decision", "Hold the launch until all guides have an editor’s sign-off.", "third")
+      ])
+    ]],
+    ["Workshop planner", "Start with a shared brief, then compare two groups of tasks side by side.", [
+      block("text", "Test the first visit", "Bring one reader’s question. Take turns observing how a partner finds an answer."),
+      group("Before the session", [
+        block("tasks", "Materials", "Pick a page\nPrepare a blank scorecard\nInvite a partner"),
+        block("faq", "What makes a good question?", "Ask for a specific outcome without naming the link to follow.")
+      ], "half"),
+      group("During the session", [
+        block("steps", "Practice round", "Read the question aloud\nFollow your partner’s clicks\nWrite down the first hesitation"),
+        block("note", "Close the loop", "Agree on one change to test with the next reader.")
+      ], "half")
     ]]
   ];
-  // Reviewed revisions and evaluation notes in docs/research/studio-ports-2026-12-14.md.
+  // See both Studio source reviews in docs/research for the decisions behind these cards.
   const sources = [
+    ["Gutenberg", "Nested blocks", "WordPress templates prefill a container. Studio uses editable groups up to two levels deep. Change one metric inside a group while keeping the rest together.", "https://developer.wordpress.org/block-editor/how-to-guides/block-tutorial/nested-blocks-inner-blocks/"],
+    ["USWDS", "Responsive grid", "The US Web Design System divides a grid into twelve columns. Studio uses a smaller set of widths. Pair one third with two thirds and check the mobile stack.", "https://designsystem.digital.gov/utilities/layout-grid/"],
+    ["Fluent 2", "Semantic tokens", "Fluent separates raw values from their roles. Studio keeps the action color and label color editable by purpose, even when they share a palette.", "https://fluent2.microsoft.design/design-tokens"],
+    ["Adobe Spectrum", "Reusable decisions", "Spectrum favors design tokens that work across components. Studio keeps shared choices in a named set so you can reuse just the values you need.", "https://spectrum.adobe.com/page/design-tokens/"],
+    ["Material Color Utilities", "Theme generation", "Material can build a scheme from a seed color. Studio uses its own light and dark palette generator. Try complementary colors and inspect the contrast checks.", "https://github.com/material-foundation/material-color-utilities"],
+    ["Design Tokens Community Group", "DTCG 2025.10", "The format pairs typed values with names. Studio exchanges opaque sRGB colors, pixel dimensions and supported font stacks. Resolve aliases before importing.", "https://www.designtokens.org/tr/2025.10/format/"],
     ["Radix Themes", "Theme scope", "Each preview gets its own set of colors, type and spacing. Compare two treatments on the same page before applying either one.", "https://www.radix-ui.com/themes/docs/theme/overview"],
     ["Motion", "Reduced motion", "Keep movement optional. Studio leaves blocks still while editing and disables entrance effects when readers request reduced motion.", "https://motion.dev/docs/react-accessibility"],
     ["Storybook", "Live controls", "Try one change at a time on the same content. The editor exposes typed settings for color, size, spacing and corners.", "https://storybook.js.org/docs/essentials/controls"],
@@ -407,7 +572,7 @@ export function libraryCatalog() {
     ["GOV.UK", "Status tags", "A plain text badge describes a project’s state. Use the dashboard filter to change the list.", "https://design-system.service.gov.uk/components/tag/"],
     ["GrapesJS", "Block catalog", "A block combines content and metadata. Studio stores editable text and width, leaving markup out of project files.", "https://github.com/GrapesJS/grapesjs/blob/b2c8cadfd87d22e06a51f62493dc7e68a0707db6/packages/core/src/block_manager/model/Block.ts"],
     ["Puck", "Component fields", "A shared definition connects fields to presentation. Studio validates the data and uses one renderer for preview and export.", "https://github.com/puckeditor/puck/blob/066b7df681bbea2cd250187e19914144bccc3a38/README.md"],
-    ["dnd kit", "Reordering", "Separating input from sorting lets drag handles and move buttons share the same operation. Studio keeps blocks in a flat grid.", "https://github.com/clauderic/dnd-kit/blob/083419fabb0f5933d8029289561c35c9b0a487b8/README.md"],
+    ["dnd kit", "Reordering", "Separating input from sorting lets drag handles and move buttons share the same operation. Try both ways to move a block.", "https://github.com/clauderic/dnd-kit/blob/083419fabb0f5933d8029289561c35c9b0a487b8/README.md"],
     ["shadcn/ui", "Color roles", "Primary and foreground colors work as a pair. The CSS importer suggests separate action and label roles for review.", "https://github.com/shadcn-ui/ui/blob/c666d3cf934de461faf5ebfb24717cf06ab3bbd5/apps/v4/content/docs/%28root%29/theming.mdx"],
     ["Tailwind CSS", "OKLCH colors", "Numeric OKLCH values extend the palette beyond hex. Studio converts supported colors to sRGB locally. Some colors may shift.", "https://github.com/tailwindlabs/tailwindcss/blob/4a74dde2ee972de7f58548ac6f8b626ffc19f002/packages/tailwindcss/theme.css"],
     ["Penpot", "Design tokens", "Role assignments keep visual decisions separate from layout. Studio reuses your theme when switching pages. Penpot files are unsupported.", "https://help.penpot.app/user-guide/design-systems/design-tokens/"],
@@ -440,10 +605,16 @@ const libraryStyles = `
 #ds-lib-results small { font-weight:650; color:var(--forest); }
 #ds-lib-results article .lib-row, #ds-lib-results a { margin-top:auto; }
 #ds-lib-results a { font-weight:600; }
-#ds-lib-results .lib-mini { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:.3rem; padding:.65rem; background:var(--ds-canvas); height:8rem; border-radius:.5rem; overflow:hidden; }
+#ds-lib-results .lib-mini { display:grid; grid-template-columns:repeat(6,minmax(0,1fr)); gap:.3rem; padding:.65rem; background:var(--ds-canvas); height:8rem; border-radius:.5rem; overflow:hidden; }
 #ds-lib-results .lib-mini span { background:var(--ds-paper); color:var(--ds-ink); border:1px solid color-mix(in srgb,currentColor 15%,transparent); border-radius:min(.4rem,var(--ds-radius)); display:flex; flex-direction:column; justify-content:center; padding:.2rem .6rem; gap:.25rem; }
 #ds-lib-results .lib-mini span::before, #ds-lib-results .lib-mini span::after { content:""; width:45%; height:.28rem; border-radius:.25rem; background:currentColor; }
 #ds-lib-results .lib-mini span::after { width:80%; height:.18rem; opacity:.48; }
+#ds-lib-results .lib-mini .group { display:grid; grid-template-columns:repeat(6,minmax(0,1fr)); gap:.18rem; padding:.28rem; border:1px solid var(--ds-link); border-radius:.35rem; }
+#ds-lib-results .lib-mini .group span { padding:.12rem .25rem; min-width:0; }
+#ds-lib-results .lib-mini .group span::before { height:.2rem; }
+#ds-lib-results .lib-mini .third { grid-column:span 2; }
+#ds-lib-results .lib-mini .half { grid-column:span 3; }
+#ds-lib-results .lib-mini .two-thirds { grid-column:span 4; }
 #ds-lib-results .lib-mini .wide { grid-column:1/-1; }
 #ds-lib-results .lib-mini .intro { background:var(--ds-action); color:var(--ds-label); }
 #ds-lib-results .lib-mini .note { background:var(--ds-tint); border-inline-start:.25rem solid var(--ds-link); }
@@ -459,7 +630,7 @@ const libraryStyles = `
 }
 `;
 
-export function initLibrary({root, get, make, readBlocks, applyBlocks, parseLayout, rejectDuplicateJsonKeys}) {
+export function initLibrary({root, get, make, readBlocks, applyBlocks, parseLayout, countBlocks, rejectDuplicateJsonKeys}) {
   const dialog = make("dialog");
   dialog.id = "ds-library-dialog";
   dialog.setAttribute("aria-labelledby", "ds-lib-title");
@@ -520,6 +691,14 @@ export function initLibrary({root, get, make, readBlocks, applyBlocks, parseLayo
     dialog.close();
     get("page-status").textContent = item.name + (insert ? " inserted." : " applied.");
   }
+  function miniature(parent, blocks, single = false) {
+    for (const block of blocks) {
+      const shape = make(block.children ? "div" : "span");
+      shape.className = block.kind + " " + (single ? "wide" : block.span);
+      if (block.children) miniature(shape, block.children);
+      parent.append(shape);
+    }
+  }
   function card(item, index) {
     const el = make("article"), heading = field("h3", "entry-" + index, item.name);
     el.setAttribute("aria-labelledby", heading.id);
@@ -531,17 +710,13 @@ export function initLibrary({root, get, make, readBlocks, applyBlocks, parseLayo
       el.append(make("small", item.topic), heading, make("p", item.description), link);
       return el;
     }
-    const preview = make("div"), count = item.blocks.length;
+    const preview = make("div"), count = countBlocks(item.blocks);
     preview.className = "lib-mini";
     preview.setAttribute("aria-hidden", "true");
-    for (const block of item.blocks.slice(0, 6)) {
-      const shape = make("span");
-      shape.className = block.kind + " " + (count === 1 ? "wide" : block.span);
-      preview.append(shape);
-    }
+    miniature(preview, item.blocks, item.type === "block");
     const insert = make("button", "Insert");
     insert.onclick = () => use(item, true);
-    insert.disabled = readBlocks().length + count > 24;
+    insert.disabled = countBlocks(readBlocks()) + count > 24;
     const actions = row();
     if (item.type !== "block") {
       const replace = make("button", "Use layout");
@@ -565,6 +740,11 @@ export function initLibrary({root, get, make, readBlocks, applyBlocks, parseLayo
     if (insert.disabled) el.append(make("small", "Insert would exceed 24 blocks."));
     return el;
   }
+  function matchBlocks(blocks, query) {
+    return blocks.some(block =>
+      [block.kind, block.span, block.heading, block.content].some(value => value?.toLowerCase().includes(query)) ||
+      (block.children && matchBlocks(block.children, query)));
+  }
   function render(message = "") {
     download.disabled = !saved.length;
     const query = search.value.trim().toLowerCase();
@@ -572,8 +752,7 @@ export function initLibrary({root, get, make, readBlocks, applyBlocks, parseLayo
     const matches = items.filter(item => {
       if (type.value !== "all" && item.type !== type.value) return false;
       const fields = [item.name, item.description, item.topic, labels[item.type]];
-      for (const block of item.blocks || []) fields.push(block.kind, block.heading, block.content);
-      return fields.some(value => value?.toLowerCase().includes(query));
+      return fields.some(value => value?.toLowerCase().includes(query)) || matchBlocks(item.blocks || [], query);
     });
     results.replaceChildren(...matches.map(card));
     status.textContent = message + (matches.length ? matches.length + (matches.length === 1 ? " item" : " items") :
@@ -793,6 +972,556 @@ export function initComparison({ root, get, make, presets, describe, colorRoles,
   return { open };
 }
 
+// Generate only independent sRGB values. The catalog and the active draft stay untouched.
+const themeAngles = { tonal: 0, analogous: 42, complementary: 180 };
+const validSeed = seed => typeof seed === "string" && /^#[0-9a-f]{6}$/i.test(seed);
+export function generateTheme({ seed, mode, strategy, strength }, base, contrast, minimum) {
+  if (!validSeed(seed) || !Object.hasOwn(themeAngles, strategy) || !["light", "dark"].includes(mode) ||
+      !Number.isInteger(strength) || strength < 0 || strength > 100) throw new Error("Invalid palette settings.");
+  const channels = value => value.slice(1).match(/../g).map(pair => parseInt(pair, 16) / 255);
+  const hex = values => "#" + values.map(v => Math.round(v * 255).toString(16).padStart(2, "0")).join("");
+  const [r, g, b] = channels(seed);
+  const high = Math.max(r,g,b), low = Math.min(r,g,b), delta = high - low;
+  // Give neutral seeds a cool secondary hue without changing the seed itself.
+  const hue = !delta ? 215 : 60 * (high === r ? (g-b)/delta : high === g ? (b-r)/delta + 2 : (r-g)/delta + 4);
+  const secondary = hue + themeAngles[strategy];
+  const saturation = strength / 100;
+  function hsl(h, s, l) {
+    const a = s * Math.min(l, 1-l);
+    return hex([0,8,4].map(n => {
+      const k = (n + h/30 + 12) % 12;
+      return l - a * Math.max(-1, Math.min(k-3, 9-k, 1));
+    }));
+  }
+  const dark = mode === "dark";
+  const paper = hsl(hue, saturation * .5, dark ? .165 : .994);
+  const canvas = hsl(hue, saturation * .65, dark ? .095 : .945);
+  const tint = hsl(secondary, saturation, dark ? .22 : .875);
+  // Test quantized colors against the original (unrounded) threshold.
+  function readable(color, backgrounds, threshold) {
+    const original = channels(color);
+    for (let step = 0; step <= 100; step++) {
+      const candidate = hex(original.map(x => x + (Number(dark) - x) * step / 100));
+      if (backgrounds.every(bg => contrast(candidate, bg) >= threshold)) return candidate;
+    }
+    throw new Error("No readable color found.");
+  }
+  const action = readable(seed, [paper], 3);
+  const black = hsl(0,0,0), white = hsl(0,0,1);
+  const label = contrast(black, action) > contrast(white, action) ? black : white;
+  const ink = readable(hsl(hue, saturation * .55, dark ? .95 : .16), [canvas, paper, tint], minimum);
+  const link = readable(hsl(secondary, saturation, dark ? .67 : .46), [paper], minimum);
+  return { ...base, canvas, paper, ink, tint, link, action, label };
+}
+
+const generatorCSS = `
+#ds-generate-dialog {
+  width:min(96vw,60rem); max-width:100%; max-height:94dvh; border:0; padding:0;
+  color:var(--navy); background:var(--white); border-radius:1rem; --gen-gap:clamp(.75rem,2vw,1.35rem);
+}
+#ds-generate-dialog::backdrop { background:color-mix(in srgb,var(--navy) 55%,transparent) }
+.ds-gen-row { display:flex; gap:.7rem; align-items:center; justify-content:space-between; flex-wrap:wrap }
+#ds-generate-dialog > .ds-gen-row { padding:var(--gen-gap); border-bottom:1px solid var(--cloud) }
+#ds-gen-title { margin:0; font-size:1.35rem }
+#ds-gen-wrap { display:grid; grid-template-columns:17rem minmax(0,1fr); gap:var(--gen-gap); padding:var(--gen-gap) }
+#ds-gen-controls { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:.9rem .6rem; align-content:start }
+#ds-gen-controls > :is(p,.ds-gen-wide) { grid-column:1/-1 }
+#ds-gen-controls p { font-size:.83rem; margin:0 }
+#ds-gen-controls label { font-size:.82rem }
+#studio #ds-gen-controls :is(select,input) { width:100%; font-weight:400; margin-top:.25rem; min-height:2.6rem }
+#studio #ds-gen-controls select { padding-inline:.25rem }
+#studio #ds-gen-controls input[type=range] { padding:0; display:block; min-height:1.8rem }
+#studio #ds-gen-controls #ds-gen-picker { width:3.5rem; margin-left:0; padding:.14rem }
+#studio #ds-gen-controls #ds-gen-seed { flex:1; font-family:var(--font-mono) }
+#ds-gen-controls output { float:right; font-weight:400 }
+#ds-gen-error:not(:empty) { font-weight:650; border-left:3px solid currentColor; padding-left:.6rem }
+#ds-gen-error:empty { display:none }
+#ds-gen-preview {
+  font:var(--ds-size)/1.45 var(--ds-font); color:var(--ds-ink); background:var(--ds-canvas);
+  padding:var(--ds-space); border-radius:.7rem; overflow-wrap:anywhere;
+}
+#ds-gen-preview article { background:var(--ds-paper); border-radius:var(--ds-radius); padding:1.2em }
+#ds-gen-preview h3 { margin:.7em 0 .25em; font-size:1.45em; color:inherit }
+#ds-gen-preview p { margin:0 0 1em }
+#ds-gen-preview small { background:var(--ds-tint); padding:.32em .65em; border-radius:var(--ds-radius); font-weight:600 }
+#ds-gen-preview b { color:var(--ds-link) }
+#ds-gen-preview strong { color:var(--ds-label); background:var(--ds-action); border-radius:var(--ds-radius); padding:.5em .9em }
+#ds-gen-palette { display:grid; grid-template-columns:repeat(auto-fit,minmax(4.15rem,1fr)); gap:.5rem; margin-block:1rem }
+#ds-gen-palette span { font-size:.76rem }
+#ds-gen-palette i { display:block; height:2.1rem; border-radius:.35rem; border:1px solid color-mix(in srgb,var(--navy) 14%,transparent); margin-bottom:.25rem }
+#ds-gen-palette code { display:block; font: .74rem/1.45 var(--font-mono) }
+#ds-gen-checks { display:grid; gap:.2rem; font-size:.82rem; font-variant-numeric:tabular-nums }
+#ds-gen-footer { border-top:1px solid var(--cloud); background:var(--pale) }
+#ds-gen-footer span { flex:1 1 12rem }
+@media(max-width:48rem) {
+  #ds-gen-wrap { grid-template-columns:minmax(0,1fr) }
+  #ds-gen-controls { gap:.55rem }
+  #ds-gen-title { font-size:1.15rem }
+  #ds-gen-palette { grid-template-columns:repeat(4,minmax(0,1fr)) }
+}
+`;
+
+export function initGenerator({root, get, make, readTheme, applyTheme, describe, presets, contrast, colorRoles}) {
+  document.head.append(make("style", generatorCSS));
+  const dialog = make("dialog");
+  dialog.id = "ds-generate-dialog";
+  dialog.setAttribute("aria-labelledby", "ds-gen-title");
+  get("generate").setAttribute("aria-haspopup", "dialog");
+  function field(tag, id, text = "") {
+    const node = make(tag, text);
+    node.id = "ds-gen-" + id;
+    return node;
+  }
+  function row(...children) {
+    const node = make("div");
+    node.className = "ds-gen-row";
+    node.append(...children);
+    return node;
+  }
+  const close = field("button", "close", "Close");
+  close.onclick = () => dialog.close();
+  const wrap = field("div", "wrap"), controls = field("div", "controls");
+  const seed = field("input", "seed"), picker = field("input", "picker");
+  const label = make("label", "Seed color");
+  label.htmlFor = seed.id;
+  label.className = "ds-gen-wide";
+  picker.type = "color";
+  picker.setAttribute("aria-label", "Pick seed color");
+  seed.spellcheck = false;
+  seed.autocomplete = "off";
+  const error = field("p", "error");
+  error.setAttribute("role", "alert");
+  seed.setAttribute("aria-describedby", error.id);
+  const swatches = row(picker, seed);
+  swatches.classList.add("ds-gen-wide");
+  controls.append(make("p", "Build a custom, independent theme. Your current page stays in place."), label, swatches, error);
+  function select(id, name, choices) {
+    const label = make("label", name), input = field("select", id);
+    for (const [value, text] of Object.entries(choices)) input.add(new Option(text, value));
+    label.append(input);
+    controls.append(label);
+    return input;
+  }
+  function range(id, name, max, unit) {
+    const label = make("label", name), input = field("input", id), value = make("output");
+    label.className = "ds-gen-wide";
+    label.htmlFor = input.id;
+    input.type = "range";
+    input.max = max;
+    label.append(value, input);
+    controls.append(label);
+    return { input, update() { value.textContent = input.value + unit; } };
+  }
+  const mode = select("mode", "Mode", {light:"Light", dark:"Dark"});
+  const strategy = select("strategy", "Palette", {tonal:"Tonal", analogous:"Analogous", complementary:"Complementary"});
+  const font = select("font", "Typeface", {system:"System", display:"Brand display", serif:"Serif", mono:"Monospace"});
+  const density = select("density", "Density", {compact:"Compact", regular:"Regular", roomy:"Roomy"});
+  const strength = range("strength", "Color intensity", 100, "%"), radius = range("radius", "Corners", 32, "px");
+  const note = make("p");
+  controls.append(note);
+  const panel = make("div"), sample = field("div", "preview"), card = make("article");
+  card.append(make("small", "In review"), make("h3", "Website refresh"),
+    make("p", "Check the new homepage before Friday’s release."),
+    row(make("b", "4 of 6 tasks complete"), make("strong", "View tasks")));
+  sample.append(card);
+  const palette = field("div", "palette"), checks = field("div", "checks");
+  panel.append(sample, palette, checks);
+  wrap.append(controls, panel);
+  const apply = field("button", "apply", "Apply theme"), status = make("span");
+  status.setAttribute("role", "status");
+  apply.className = "ds-primary";
+  const footer = row(status, apply);
+  footer.id = "ds-gen-footer";
+  dialog.append(row(field("h2", "title", "Generate theme"), close), wrap, footer);
+  root.append(dialog);
+  const minimum = describe(presets.iris.values).checks[0].minimum;
+  let draft;
+  function update() {
+    strength.update();
+    radius.update();
+    const valid = validSeed(seed.value);
+    seed.setAttribute("aria-invalid", String(!valid));
+    error.textContent = valid ? "" : "Enter # followed by six hex digits.";
+    if (!valid) {
+      apply.disabled = true;
+      status.textContent = "Showing the last valid theme.";
+      return;
+    }
+    picker.value = seed.value.toLowerCase();
+    draft = generateTheme({
+      seed: picker.value, mode: mode.value, strategy: strategy.value, strength: strength.input.valueAsNumber
+    }, {
+      ...presets.iris.values, font: font.value, density: density.value, radius: radius.input.valueAsNumber, size: readTheme().size
+    }, contrast, minimum);
+    const report = describe(draft);
+    for (const [key, value] of Object.entries(report.variables)) sample.style.setProperty("--ds-" + key, value);
+    palette.replaceChildren(...Object.entries(colorRoles).map(([key, name]) => {
+      const item = make("span"), chip = make("i");
+      chip.style.backgroundColor = draft[key];
+      item.append(chip, name, make("code", draft[key]));
+      return item;
+    }));
+    checks.replaceChildren(...report.checks.map(c => row(make("span", c.pair),
+      make("strong", (c.pass ? "Pass " : "Low ") + c.ratio.toFixed(2) + ":1"))));
+    const passed = report.checks.filter(c => c.pass).length;
+    apply.disabled = passed !== report.checks.length;
+    status.textContent = passed + " of " + report.checks.length + " text pairs pass at " + minimum + ":1.";
+    note.textContent = draft.action === picker.value ? "The button uses your seed color." :
+      "The button color was adjusted to reach 3:1 contrast against the surface.";
+  }
+  controls.oninput = event => {
+    if (event.target === picker) seed.value = picker.value;
+    update();
+  };
+  apply.onclick = () => {
+    dialog.close();
+    applyTheme(draft);
+  };
+  function open() {
+    const current = readTheme();
+    seed.value = current.action;
+    mode.value = contrast(current.paper, "#" + "f".repeat(6)) > contrast(current.paper, "#" + "0".repeat(6)) ? "dark" : "light";
+    strength.input.value = 64;
+    radius.input.value = current.radius;
+    strategy.value = "tonal";
+    font.value = current.font;
+    density.value = current.density;
+    update();
+    dialog.showModal();
+    dialog.scrollTop = 0;
+    seed.select();
+  }
+  return { open };
+}
+
+// Selection lives outside the project. Each finished gesture commits one change.
+const canvasWidths = { third: 2, half: 3, "two-thirds": 4, wide: 6 };
+const canvasNames = { intro:"Banner", group:"Group", text:"Text", note:"Callout", steps:"Steps",
+  metric:"Metric", faq:"Disclosure", tasks:"Checklist" };
+
+export function canvasLayers(blocks, prefix = "") {
+  return blocks.flatMap((block, index) => {
+    const path = prefix + index;
+    return [{ path, block }, ...(block.children ? canvasLayers(block.children, path + ".") : [])];
+  });
+}
+
+export function changeLayer(blocks, path, operation, parseLayout) {
+  const next = parseLayout(blocks);
+  if (!/^(0|[1-9]\d*)(\.(0|[1-9]\d*)){0,2}$/.test(path)) throw new Error("Select a block.");
+  const parts = path.split(".").map(Number);
+  const index = parts.pop();
+  const list = parts.reduce((nodes, i) => nodes?.[i]?.children, next);
+  const block = list?.[index];
+  if (!block) throw new Error("Select a block.");
+  if (Object.hasOwn(canvasWidths, operation)) block.span = operation;
+  else if (operation === "wrap") {
+    list[index] = { kind:"group", heading:"New group", span:block.span, children:[{ ...block, span:"wide" }] };
+  } else if (operation === "unwrap" && block.children) {
+    if (block.children.length === 1 && block.children[0].span === "wide") block.children[0].span = block.span;
+    list.splice(index, 1, ...block.children);
+  } else throw new Error("Choose a valid layer action.");
+  return parseLayout(next);
+}
+
+export function initCanvas({root, get, make, readBlocks, applyBlocks, parseLayout}) {
+  const page = get("page"), panel = get("layers"), list = get("layer-list");
+  const settings = root.querySelector(".ds-settings");
+  let selected = "0", active = false;
+  for (const id of ["undo","redo","preview","add","import","browse"]) {
+    get(id).addEventListener("click", () => report(""));
+  }
+  const unit = () => page.querySelector('[data-path="' + selected + '"]');
+  const report = text => { get("layer-message").textContent = text; };
+  const widthButtons = [...get("spans").querySelectorAll("button")];
+  function showWidth(value) {
+    for (const button of widthButtons) button.setAttribute("aria-pressed", String(button.value === value));
+  }
+  function change(operation) {
+    try {
+      const next = changeLayer(readBlocks(), selected, operation, parseLayout);
+      applyBlocks(next);
+      report(operation === "wrap" ? "Grouped. Edit the group to name it." :
+        operation === "unwrap" ? "Group removed. Its blocks are still here." : "Width updated.");
+    } catch (e) { report(e.message); }
+  }
+  for (const b of widthButtons) b.onclick = () => change(b.value);
+  get("wrap").onclick = () => change("wrap");
+  get("unwrap").onclick = () => change("unwrap");
+  get("grid").onchange = () => page.classList.toggle("ds-grid-on", get("grid").checked);
+
+  const handle = make("span");
+  handle.className = "ds-resize";
+  handle.title = "Drag to resize or choose a width in Layers";
+  handle.setAttribute("aria-hidden", "true");
+  handle.onpointerdown = event => {
+    if (!event.isPrimary || event.button !== 0) return;
+    const el = unit(), grid = el.parentElement;
+    const styles = getComputedStyle(grid);
+    const columns = styles.gridTemplateColumns.split(" ");
+    if (columns.length !== 6) return;
+    event.preventDefault();
+    event.stopPropagation();
+    const step = parseFloat(columns[0]) + parseFloat(styles.columnGap);
+    const origin = event.clientX;
+    const initial = canvasLayers(readBlocks()).find(item => item.path === selected).block.span;
+    let last = initial;
+    handle.setPointerCapture(event.pointerId);
+    function display(value) {
+      el.classList.replace("ds-" + last, "ds-" + value);
+      last = value;
+      showWidth(last);
+    }
+    handle.onpointermove = e => {
+      const size = canvasWidths[initial] + (e.clientX - origin) / step;
+      const closest = Object.keys(canvasWidths).sort((a,b) =>
+        Math.abs(canvasWidths[a] - size) - Math.abs(canvasWidths[b] - size))[0];
+      display(closest);
+    };
+    function finish(save) {
+      handle.onpointermove = handle.onpointerup = handle.onlostpointercapture = null;
+      if (save && last !== initial && el.isConnected) change(last);
+      else display(initial);
+    }
+    handle.onpointerup = () => finish(true);
+    handle.onlostpointercapture = () => finish(false);
+  };
+
+  function select(path, reveal = false) {
+    const item = canvasLayers(readBlocks()).find(row => row.path === path);
+    if (!item || panel.hidden) return;
+    selected = path;
+    const el = unit();
+    if (!el) return;
+    page.querySelector(".ds-selected")?.classList.remove("ds-selected");
+    el.classList.add("ds-selected");
+    el.append(handle);
+    for (const row of list.children) row.setAttribute("aria-pressed", String(row.value === path));
+    get("layer-title").textContent = item.block.heading;
+    get("layer-type").textContent = canvasNames[item.block.kind];
+    get("unwrap").hidden = !item.block.children;
+    showWidth(item.block.span);
+    const tools = el.querySelector(":scope > .ds-block-tools");
+    const actions = [...tools.querySelectorAll("button")].map(button => {
+      const label = button.title === "Add to" ? "Add inside" : button.title || button.textContent;
+      const copy = make("button", label);
+      copy.disabled = button.disabled;
+      if (label === "Edit") copy.className = "ds-primary";
+      copy.onclick = () => button.click();
+      return copy;
+    });
+    get("layer-actions").replaceChildren(...actions);
+    if (reveal) el.scrollIntoView({block:"nearest", inline:"nearest"});
+  }
+
+  function refresh() {
+    const editing = active && !page.hidden && !!page.querySelector("[data-path]");
+    panel.hidden = !editing;
+    settings.hidden = editing;
+    root.classList.toggle("ds-canvas-active", editing);
+    get("canvas").setAttribute("aria-pressed", String(active && !page.hidden));
+    get("compose").setAttribute("aria-pressed", String(!active && !page.hidden));
+    if (!editing) return;
+    const layers = canvasLayers(readBlocks());
+    get("layer-count").textContent = layers.length + " / 24";
+    if (!layers.some(item => item.path === selected)) selected = layers[0].path;
+    const focusPath = list.contains(document.activeElement) ? document.activeElement.value : null;
+    list.replaceChildren(...layers.map(({path,block}) => {
+      const row = make("button");
+      row.value = path;
+      row.style.paddingInlineStart = (.55 + (path.split(".").length - 1) * 1.15) + "rem";
+      row.title = block.heading;
+      row.append(make("small", canvasNames[block.kind]), make("span", block.heading));
+      row.onclick = () => { report(""); select(path, true); };
+      return row;
+    }));
+    select(selected);
+    if (focusPath) [...list.children].find(row => row.value === selected)?.focus({preventScroll:true});
+  }
+  page.addEventListener("click", e => {
+    const el = e.target.closest("[data-path]");
+    if (el && !panel.hidden && !e.target.closest(".ds-block-tools, .ds-resize")) {
+      report("");
+      select(el.dataset.path);
+    }
+  });
+  get("kind").addEventListener("change", refresh);
+  page.addEventListener("ds-select", e => {
+    if (active) {
+      selected = e.detail;
+      report("");
+      refresh();
+      list.querySelector('[aria-pressed="true"]')?.focus({ preventScroll:true });
+      unit()?.scrollIntoView({ block:"nearest", inline:"nearest" });
+    }
+  });
+  // Composer replaces the page children for edits, preview, undo and import.
+  new MutationObserver(refresh).observe(page, {childList:true});
+  return { set(value) { active = value; report(""); refresh(); } };
+}
+
+// Narrow, portable subset of DTCG 2025.10. All keys are known Studio roles.
+export function tokenCodec({describe, parse, presets, colorRoles, fonts, density, rejectDuplicateJsonKeys}) {
+  const base = presets.iris.values;
+  const keys = Object.keys(colorRoles);
+  const dimension = value => ({ $type:"dimension", $value:{ value, unit:"px" } });
+  const family = theme => describe(theme).variables.font.split(",").map(s => s.trim().replace(/^"|"$/g, ""));
+  function encode(theme) {
+    const color = {};
+    for (const k of keys) {
+      const components = theme[k].slice(1).match(/../g).map(h => parseInt(h,16)/255);
+      color[k] = { $type:"color", $value:{colorSpace:"srgb", components} };
+    }
+    return { color, type:{ family:{ $type:"fontFamily", $value:family(theme) }, size:dimension(theme.size) },
+      layout:{ radius:dimension(theme.radius), space:dimension(density[theme.density]) } };
+  }
+  function decode(raw) {
+    const fail = () => { throw new Error("Choose a Studio token file with seven opaque sRGB colors, a supported typeface and pixel dimensions."); };
+    const exact = (obj, fields) => {
+      if (!obj || typeof obj !== "object" || Array.isArray(obj) ||
+          Object.keys(obj).length !== fields.length || !fields.every(k => Object.hasOwn(obj,k))) fail();
+    };
+    const typed = (node, type) => {
+      exact(node, ["$type","$value"]);
+      if (node.$type !== type) fail();
+      return node.$value;
+    };
+    function pixels(node) {
+      const value = typed(node, "dimension");
+      exact(value, ["unit","value"]);
+      if (value.unit !== "px" || !Number.isInteger(value.value)) fail();
+      return value.value;
+    }
+    if (typeof raw !== "string" || new TextEncoder().encode(raw).length > 32768) fail();
+    let doc;
+    try { rejectDuplicateJsonKeys(raw); doc = JSON.parse(raw); } catch { fail(); }
+    exact(doc, ["color","type","layout"]);
+    exact(doc.color, keys);
+    exact(doc.type, ["family","size"]);
+    exact(doc.layout, ["space","radius"]);
+    const result = { ...base };
+    for (const k of keys) {
+      const value = typed(doc.color[k],"color");
+      exact(value, ["components","colorSpace"]);
+      if (value.colorSpace !== "srgb" || !Array.isArray(value.components) || value.components.length !== 3 ||
+          !value.components.every(n => Number.isFinite(n) && n >= 0 && n <= 1)) fail();
+      result[k] = "#" + value.components.map(n => Math.round(n*255).toString(16).padStart(2,"0")).join("");
+    }
+    const stack = typed(doc.type.family,"fontFamily");
+    result.font = Object.keys(fonts).find(font => JSON.stringify(family({...base,font})) === JSON.stringify(stack));
+    result.size = pixels(doc.type.size);
+    result.radius = pixels(doc.layout.radius);
+    const space = pixels(doc.layout.space);
+    result.density = Object.keys(density).find(key => density[key] === space);
+    try { return parse(JSON.stringify(result)); } catch { fail(); }
+  }
+  return { encode, decode };
+}
+
+export function initTokenSets({get, make, codec, colorRoles, readTheme, applyTheme, describe}) {
+  const dialog = get("tokens-dialog"), name = get("token-name"), picker = get("token-sets");
+  const saved = new Map(), groups = { Colors: Object.keys(colorRoles), Typography:["font","size"], Layout:["radius","density"] };
+  const labels = { ...colorRoles, font:"Typeface", size:"Text size", radius:"Corners", density:"Spacing" };
+  const status = message => { get("token-status").textContent = message; };
+  const current = () => saved.get(picker.value);
+  const checks = () => [...get("token-list").querySelectorAll("input:checked")];
+  function preview() {
+    const theme = { ...readTheme() };
+    for (const input of checks()) theme[input.value] = current()[input.value];
+    const pairs = describe(theme).checks;
+    get("token-score").textContent = checks().length + " selected. " + pairs.filter(c => c.pass).length +
+      " of " + pairs.length + " text pairs pass after applying.";
+    get("token-use").disabled = !checks().length;
+    return theme;
+  }
+  function render() {
+    const theme = current();
+    get("token-picker").hidden = !theme;
+    get("token-empty").hidden = !!theme;
+    if (!theme) return;
+    const variables = describe(theme).variables;
+    const list = get("token-list");
+    list.replaceChildren();
+    for (const [group, keys] of Object.entries(groups)) {
+      const section = make("fieldset");
+      section.append(make("legend",group));
+      for (const key of keys) {
+        const item = make("label"), box = make("input");
+        box.type = "checkbox";
+        box.value = key;
+        box.checked = true;
+        box.onchange = preview;
+        item.append(box, make("span",labels[key]));
+        if (Object.hasOwn(colorRoles,key)) {
+          const chip = make("i");
+          chip.style.backgroundColor = theme[key];
+          item.append(chip);
+        }
+        const val = key === "density" ? variables.space : key === "font" ? theme.font : variables[key];
+        item.append(make("code", val));
+        section.append(item);
+      }
+      list.append(section);
+    }
+    preview();
+  }
+  function add(theme, fallback = "") {
+    const label = (name.value.trim() || fallback).normalize("NFKC").trim();
+    if (!label || label.length > 48 || /[\u0000-\u001f\u007f]/.test(label)) return status("Enter a name of up to 48 characters.");
+    if ([...saved.keys()].some(k => k.toLowerCase() === label.toLowerCase())) return status("Use a different name. Your existing set is unchanged.");
+    if (saved.size >= 16) return status("Remove a set before saving another. The limit is 16.");
+    saved.set(label, {...theme});
+    picker.add(new Option(label,label));
+    picker.value = label;
+    name.value = "";
+    render();
+    status(label + " saved for this tab.");
+  }
+  picker.onchange = () => { status(""); render(); };
+  get("token-save").onclick = () => add(readTheme());
+  get("token-remove").onclick = () => {
+    const label = picker.value;
+    saved.delete(label);
+    picker.remove(picker.selectedIndex);
+    render();
+    (saved.size ? picker : name).focus();
+    status(label + " removed from this tab.");
+  };
+  for (const id of ["all","none"]) get("token-" + id).onclick = () => {
+    for (const box of get("token-list").querySelectorAll("input")) box.checked = id === "all";
+    preview();
+  };
+  get("token-use").onclick = () => { const theme = preview(); dialog.close(); applyTheme(theme); };
+  get("token-export").onclick = () => {
+    const a = make("a");
+    a.download = "studio.tokens.json";
+    a.href = URL.createObjectURL(new Blob([JSON.stringify(codec.encode(current()),null,2)],{type:"application/json"}));
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  };
+  const file = get("token-file");
+  get("token-import").onclick = () => file.click();
+  file.onchange = async () => {
+    const selected = file.files[0];
+    if (!selected) return;
+    file.disabled = true;
+    try {
+      if (selected.size > 32768) throw new Error("Choose a token file up to 32 KiB.");
+      const raw = new TextDecoder("utf-8",{fatal:true}).decode(await selected.arrayBuffer());
+      const taken = new Set([...saved.keys()].map(label => label.toLowerCase()));
+      let number = 1;
+      while (taken.has("imported " + number)) number++;
+      add(codec.decode(raw), "Imported " + number);
+    } catch (error) {
+      status(error instanceof TypeError || error instanceof DOMException ?
+        "Choose a readable UTF-8 token file." : error.message);
+    }
+    finally { file.value = ""; file.disabled = false; }
+  };
+  get("token-close").onclick = () => dialog.close();
+  return { open() { status(""); render(); dialog.showModal(); name.focus(); } };
+}
+
 // Shared by the brief and theme importers.
 export function rejectDuplicateJsonKeys(text) {
   let index = 0;
@@ -926,7 +1655,8 @@ export function studioModel(tokens) {
       "\n  background: var(--ds-canvas);\n  color: var(--ds-ink);\n  font: var(--ds-size)/1.5 var(--ds-font);\n}\n";
     return { name, changed, sourceIds, variables, checks, css };
   }
-  return { presets, parse, describe };
+  const codec = tokenCodec({ describe, parse, presets, colorRoles, fonts, density, rejectDuplicateJsonKeys });
+  return { presets, parse, describe, codec };
 }
 export function contrast(first, second) {
   function luminance(hex) {
@@ -972,7 +1702,7 @@ function measure(frame) {
 }
 
 export function initStudio(root, tokens) {
-  const { presets, describe, parse } = studioModel(tokens);
+  const { presets, describe, parse, codec } = studioModel(tokens);
   const get = id => root.querySelector("#ds-" + id);
   const make = (tag, text = "") => {
     const el = document.createElement(tag);
@@ -995,10 +1725,24 @@ export function initStudio(root, tokens) {
     get("examples").setAttribute("aria-pressed", String(!active));
     composer.render();
   }
-  get("compose").onclick = () => pageMode(true);
-  get("examples").onclick = () => pageMode(false);
+  const canvas = initCanvas({root, get, make, parseLayout, readBlocks: () => blocks,
+    applyBlocks: next => commit(current, next) });
+  function openEditor(visual = false) {
+    pageMode(true);
+    composer.editMode();
+    canvas.set(visual);
+  }
+  get("canvas").onclick = () => openEditor(true);
+  get("compose").onclick = () => openEditor(false);
+  get("examples").onclick = () => { canvas.set(false); pageMode(false); };
+  const themeTools = { root, get, make, readTheme: () => current, describe, colorRoles,
+    applyTheme: next => commit(parse(JSON.stringify(next))) };
+  const generator = initGenerator({ ...themeTools, presets, contrast });
+  const sets = initTokenSets({ ...themeTools, codec });
+  get("generate").onclick = generator.open;
+  get("tokens").onclick = sets.open;
   const library = initLibrary({
-    root, get, make, parseLayout, rejectDuplicateJsonKeys, readBlocks: () => blocks,
+    root, get, make, parseLayout, countBlocks, rejectDuplicateJsonKeys, readBlocks: () => blocks,
     applyBlocks(next) {
       commit(current, parseLayout(next));
       pageMode(true);
@@ -1235,6 +1979,7 @@ export function initStudio(root, tokens) {
         const layout = parseLayout(data.blocks);
         commit(parse(JSON.stringify(data.theme)), layout);
         pageMode(true);
+        composer.editMode();
         feedback("Project imported. Undo restores your last design.");
       } else {
         commit(parse(raw));
@@ -1246,6 +1991,7 @@ export function initStudio(root, tokens) {
   const formats = {
     project: ["json", "application/json", "Save your layout, text and theme to continue editing later."],
     html: ["html", "text/html", "A standalone page with your text and theme. Review the content before sharing."],
+    tokens: ["tokens.json", "application/json", "Reuse these colors, type and layout values in Token sets. Supports Studio’s DTCG subset."],
     css: ["css", "text/css", "Apply .design-theme to a container. Use its variables for the elements inside."],
     json: ["json", "application/json", "Import this file to continue editing with the same token version."],
     report: ["json", "application/json", "Computed styles for visible examples. Font stacks show requested families, not the exact face rendered."],
@@ -1262,6 +2008,7 @@ export function initStudio(root, tokens) {
     if (format === "project") output.value = pretty({ studio: 1, ...snapshot() });
     if (format === "html") output.value = composer.html(css);
     if (format === "json") output.value = pretty(current);
+    if (format === "tokens") output.value = pretty(codec.encode(current));
     if (format === "css") output.value = css;
     if (format === "report") output.value = pretty({ theme: current, ...details, example: building ? "Page" : sample.value, state: building ? "Layout" : example.value, elements: measure(frame) });
     if (format === "brief") output.value = "Prototype a responsive " + (building ? "page with " + blocks.map(b => b.kind).join(", ") : sample.value.toLowerCase()) + " using " + details.name +
@@ -1301,7 +2048,8 @@ export function initStudio(root, tokens) {
     get(id).focus({ preventScroll: true });
     get(id).click();
   }
-  return { openPage: () => pageMode(true), openLibrary: () => launch("browse"), openComparison: () => launch("compare") };
+  return { openPage: openEditor, openLibrary: () => launch("browse"), openComparison: () => launch("compare"),
+    openGenerator: () => launch("generate"), openTokens: () => launch("tokens") };
 }
 
 const DATASETS = { tokens: "tokens/collibra.tokens.json", ui: "ui/components.json", ux: "ux/patterns.json", visual: "visual/visual.json", content: "content/voice.json" };
@@ -1768,8 +2516,10 @@ function route(focus = false) {
     if (next.page === "studio" && !state.studio) {
       state.studio = initStudio($("#studio"), state.tokens);
     }
-    if (next.page === "studio" && ["compose", "library", "compare"].includes(next.item)) {
-      state.studio.openPage();
+    if (next.page === "studio" && ["compose", "canvas", "library", "compare", "generate", "tokens"].includes(next.item)) {
+      state.studio.openPage(next.item === "canvas");
+      if (next.item === "generate") state.studio.openGenerator();
+      if (next.item === "tokens") state.studio.openTokens();
       if (next.item === "library") state.studio.openLibrary();
       if (next.item === "compare") state.studio.openComparison();
     }

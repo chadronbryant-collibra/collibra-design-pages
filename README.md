@@ -17,6 +17,14 @@ for starter pages and reusable blocks. Save your own layouts and export a collec
 to use them again. [Compare themes](https://chadronbryant-collibra.github.io/collibra-design-pages/#studio/compare)
 shows the same layout in two styles. Edit any block to add optional motion.
 
+[Open Canvas](https://chadronbryant-collibra.github.io/collibra-design-pages/#studio/canvas)
+to select layers and resize blocks. Try **Launch dashboard** in the library
+to see how groups stack on small screens.
+[Generate a theme](https://chadronbryant-collibra.github.io/collibra-design-pages/#studio/generate)
+from one color, then use [Token sets](https://chadronbryant-collibra.github.io/collibra-design-pages/#studio/tokens)
+to reuse selected colors, type or spacing across projects.
+Export each set before closing the tab.
+
 Use **Export → Project JSON** to keep an editable copy or **Page HTML** to
 open your layout offline. The browser clears your edits on reload.
 
