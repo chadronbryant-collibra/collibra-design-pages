@@ -7,10 +7,12 @@ description: >-
   return ranked, evidence-backed findings and do not silently redesign the
   artifact.
 metadata:
-  version: "1.12.0"
+  version: "1.13.0"
 ---
 
 # Collibra pre-ship review
+
+For interactive reviews, retain demonstrated failures even if other observations are missing. Identify gaps separately. Keep presentation preferences advisory and check evidence before reporting confidence.
 
 Apply this skill by default when its task matches relevant Collibra work; the
 user need not name it. Respect explicit user preferences and use only the

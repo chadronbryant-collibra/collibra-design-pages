@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "catalog_version": "0.7.0",
+  "catalog_version": "0.8.0",
   "area_id": "area.design.visual",
   "status": "active",
   "title": "Collibra visual capability catalog",
@@ -187,7 +187,7 @@
       "name": "Type pairing and hierarchy",
       "maturity": "defined",
       "purpose": "Make the reading order, action hierarchy, metadata, and brand voice visible through type rather than decoration.",
-      "contract": "Select a medium-specific scale, pair it with the correct family, keep the line length readable, and do not use the mono family as general body copy.",
+      "contract": "Select a medium-specific scale, pair it with the correct family, keep the line length readable, and do not use the mono family as general body copy. Try the approved fallback with enlarged text, mixed scripts and a long ID. Keep comparable amounts aligned when the medium permits and preserve copied characters exactly.",
       "token_refs": [
         "brand.type.family.display",
         "brand.type.family.presentation",
@@ -208,7 +208,7 @@
       "name": "Iconography",
       "maturity": "defined",
       "purpose": "Create a coherent supporting language for navigation, status, action, and object concepts.",
-      "contract": "Choose one consumer-owned icon family per surface and document stroke or fill, optical sizing, licensing, export, accessible naming, and non-color cues with the product owner. Pair unfamiliar icons with visible text; this suite defines the selection and accessibility rule, not a single shared Collibra icon package.",
+      "contract": "Choose one consumer-owned icon family per surface and document stroke or fill, optical sizing, licensing, export, accessible naming, and non-color cues with the product owner. Pair unfamiliar icons with visible text; this suite defines the selection and accessibility rule, not a single shared Collibra icon package. Preserve official artwork and reserved meanings. Mirror directional navigation only where appropriate, keeping logos and literal data intact.",
       "token_refs": [
         "brand.color.primary.navy",
         "brand.color.neutral.charcoal",
@@ -258,7 +258,7 @@
       "name": "Diagram and information graphics",
       "maturity": "defined",
       "purpose": "Make systems, relationships, decisions, and process states understandable without turning every diagram into a one-off composition.",
-      "contract": "Use the diagram-theme-suite semantic roles for shapes, connectors, direction, legends, readable labels, source notes, and non-color distinctions. Keep the diagram's claim no broader than its evidence and let the consuming medium own geometry and delivery.",
+      "contract": "Use the diagram-theme-suite semantic roles for shapes, connectors, direction, legends, readable labels, source notes, and non-color distinctions. Keep the diagram's claim no broader than its evidence and let the consuming medium own geometry and delivery. Choose the form by relationship. Split on legibility and use a short summary with accessible detail. Retain an authorized editable original and export self-contained, script-free SVG.",
       "token_refs": [
         "brand.color.primary.navy",
         "brand.color.primary.lime",
@@ -315,7 +315,7 @@
       "name": "Data visualization",
       "maturity": "defined",
       "purpose": "Help people compare, inspect, and decide from data while preserving meaning, scale, provenance, and uncertainty.",
-      "contract": "Use ramp values for visual encoding only after contrast and distinguishability checks. Label axes and units, provide a text or table alternative when needed, and make source and time context inspectable.",
+      "contract": "Use ramp values for visual encoding only after contrast and distinguishability checks. Label axes and units, provide a text or table alternative when needed, and make source and time context inspectable. Keep period, cohort, denominator, suppression and comparison scope consistent across text, graph, data table and export. Use stable series cues and avoid interpolating missing observations.",
       "token_refs": [
         "brand.color.ramp.navy.100",
         "brand.color.ramp.lime.100",
@@ -372,7 +372,7 @@
       "name": "Motion and transition",
       "maturity": "defined",
       "purpose": "Use movement to explain change, continuity, progress, and feedback without distracting from the task or excluding users.",
-      "contract": "Motion must have a communication purpose, respect reduced-motion preferences, avoid implying progress that is not measured, and keep all state changes available without animation.",
+      "contract": "Motion must have a communication purpose, respect reduced-motion preferences, avoid implying progress that is not measured, and keep all state changes available without animation. Remove nonessential motion when requested. Complete the task without transition events. Provide pause or skip for sustained motion.",
       "token_refs": [
         "brand.color.primary.navy",
         "brand.radius.scale"
@@ -440,7 +440,7 @@
       "name": "Visual accessibility",
       "maturity": "defined",
       "purpose": "Make visual communication perceivable, operable, and understandable across contrast, type, focus, motion, and non-color cues.",
-      "contract": "Use the tokenized contrast thresholds, preserve readable type hierarchy, maintain visible focus, provide alternatives to color and motion, and test the final medium rather than trusting a token pairing in isolation.",
+      "contract": "Use the tokenized contrast thresholds, preserve readable type hierarchy, maintain visible focus, provide alternatives to color and motion, and test the final medium rather than trusting a token pairing in isolation. Use the large-text exception only for qualifying sizes. Small bold labels still require normal contrast. Check actual composited states and distinguish location, hover and focus in forced colors.",
       "token_refs": [
         "brand.accessibility.contrast.body_text_minimum",
         "brand.accessibility.contrast.large_or_bold_text_minimum",
@@ -522,7 +522,7 @@
       "name": "Responsive composition",
       "maturity": "defined",
       "purpose": "Preserve hierarchy, task actions, and readable content as a composition changes viewport, density, or medium.",
-      "contract": "Use consumer-owned layout and spacing rules until the shared scale is approved. Test the smallest supported viewport and the densest supported content; never let decoration displace the primary task.",
+      "contract": "Use consumer-owned layout and spacing rules until the shared scale is approved. Test the smallest supported viewport and the densest supported content; never let decoration displace the primary task. Test proximity and heading order before adding accents. Keep controls reachable through reflow and separate the hit area from the visible icon.",
       "token_refs": [
         "brand.space.scale",
         "brand.type.scale.web.body",

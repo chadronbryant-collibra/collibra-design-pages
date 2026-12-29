@@ -115,3 +115,11 @@ the timestamp unless someone needs to know when work finished.
 
 The spreadsheet author owns the bound script and live interaction checks.
 If a trigger is unavailable, label one input and its calculated output clearly.
+
+## Building or changing an interface
+
+Apply the relevant [task checks](finish-a-task.md#choose-the-stress-case-that-fits)
+even when the brief does not name the design system. Start from the host shell,
+tokens and vocabulary. Work out grouping and states before adding emphasis.
+For a wording-only edit use the copy test. For advice explain the tradeoff
+without making or modifying the artifact.

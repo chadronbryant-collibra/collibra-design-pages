@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.13.0 (2026-12-29)
+
+- Apply relevant task checks when building or changing interfaces. Check record identity, scope changes, recovery, high zoom, text contrast and accessible controls.
+- Record optional measurements without storing restricted values. Keep findings, missing evidence and style preferences distinct. Existing receipts remain valid.
+
 ## 1.12.0 (2026-12-29)
 
 - Choose a layout from the reader’s task. Check that edits keep the right actions, targets, facts and recovery paths. Compare a filtered Demo queue and record incomplete checks or local exceptions in the optional journey section of the review receipt.

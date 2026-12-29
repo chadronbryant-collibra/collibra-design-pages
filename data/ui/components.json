@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "catalog_version": "0.1.0",
+  "catalog_version": "0.2.0",
   "area_id": "area.design.ui",
   "status": "active",
   "title": "Collibra UI capability catalog",
@@ -69,7 +69,8 @@
       "composition": [],
       "do": [
         "Keep the label stable while an action is in progress.",
-        "Make destructive intent explicit before the action."
+        "Make destructive intent explicit before the action.",
+        "Hold the footprint during a save, prevent a duplicate write and explain how to enable a blocked action when safe."
       ],
       "avoid": [
         "Icon-only labels without an accessible name.",
@@ -110,7 +111,8 @@
       ],
       "do": [
         "Use for repeated, space-constrained actions.",
-        "Keep destructive actions visually and verbally distinct."
+        "Keep destructive actions visually and verbally distinct.",
+        "With the glyph hidden, verify one accessible name that identifies both the action and its target. Test the hit area separately from the artwork."
       ],
       "avoid": [
         "Using a generic More label when the menu contents are unknown.",
@@ -234,7 +236,8 @@
       ],
       "do": [
         "Validate at the point that helps the user recover.",
-        "Preserve entered values after an error."
+        "Preserve entered values after an error.",
+        "For multiple errors, focus a summary linked to the fields and keep the correction wording consistent. Preserve newer input when responses arrive out of order."
       ],
       "avoid": [
         "Placeholder text as the only label.",
@@ -362,7 +365,8 @@
       ],
       "do": [
         "Use a select when the option set is long.",
-        "Keep the selected choice visible after navigation."
+        "Keep the selected choice visible after navigation.",
+        "Use the familiar visible set if people need to compare choices. Choose a searchable picker by complexity rather than a fixed option count."
       ],
       "avoid": [
         "Allowing multiple options to be selected.",
@@ -447,7 +451,8 @@
       ],
       "avoid": [
         "Using badges as buttons without action semantics.",
-        "Using many competing badges in one row."
+        "Using many competing badges in one row.",
+        "Repeating an ordinary state for decoration or hiding useful metadata to meet a quota."
       ]
     },
     {
@@ -537,7 +542,8 @@
       ],
       "avoid": [
         "Important errors that disappear before recovery.",
-        "Stacking so many messages that the user cannot parse them."
+        "Stacking so many messages that the user cannot parse them.",
+        "Duplicating an already announced outcome or removing the only path to retry."
       ]
     },
     {
@@ -612,7 +618,8 @@
       ],
       "do": [
         "Use for local, bounded loading.",
-        "Preserve layout stability when content arrives."
+        "Preserve layout stability when content arrives.",
+        "Reserve realistic text and control space. Do not flash a zero count or empty state while the request is pending."
       ],
       "avoid": [
         "Skeletons for unknown or highly dynamic content.",
@@ -660,7 +667,8 @@
       ],
       "do": [
         "Use for focused decisions or bounded forms.",
-        "Preserve entered values when validation fails."
+        "Preserve entered values when validation fails.",
+        "Prefer a single decision. Close the innermost active layer first and restore focus to a logical neighbor when the original opener has disappeared."
       ],
       "avoid": [
         "Long workflows that need persistent navigation.",
@@ -705,7 +713,8 @@
       ],
       "do": [
         "Use for inspect-and-return flows.",
-        "Keep a clear route back to the source item."
+        "Keep a clear route back to the source item.",
+        "At high zoom, let fixed regions scroll away if needed. Check the first input, last action and close control by keyboard."
       ],
       "avoid": [
         "Hiding required workflow steps in a narrow drawer.",
@@ -922,7 +931,8 @@
       ],
       "do": [
         "Keep the most decision-relevant columns visible.",
-        "Make row and bulk actions explicit."
+        "Make row and bulk actions explicit.",
+        "Bind commands to stable record IDs across resorting and refreshes. Keep copying, text selection and checkboxes independent of row navigation."
       ],
       "avoid": [
         "Truncation that prevents identification.",
@@ -1203,7 +1213,8 @@
       ],
       "do": [
         "Keep partial output recoverable.",
-        "Make copy, retry, stop, and feedback actions explicit."
+        "Make copy, retry, stop, and feedback actions explicit.",
+        "Show evidence and limits in words. Use a numeric confidence score only with a calibrated measure whose meaning and limitations are available."
       ],
       "avoid": [
         "Presenting a guess with the visual authority of a confirmed record.",
@@ -1300,7 +1311,8 @@
       ],
       "do": [
         "Keep the original value inspectable.",
-        "Provide undo or a clear recovery path when technically possible."
+        "Provide undo or a clear recovery path when technically possible.",
+        "Name the affected scope, action and consequences. Start focus safely and show which edits succeeded, failed or still need a decision."
       ],
       "avoid": [
         "Auto-applying a material change without an explicit boundary.",
@@ -1349,7 +1361,8 @@
       ],
       "do": [
         "Keep operation history inspectable.",
-        "Make stop behavior explicit and honest."
+        "Make stop behavior explicit and honest.",
+        "Describe observable phases and real elapsed time when useful. Announce meaningful transitions and summarize failures without reading every token or exposing private reasoning."
       ],
       "avoid": [
         "A spinner with no operation name or timeout path.",

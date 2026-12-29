@@ -119,3 +119,37 @@ needs `"result": "pass"`, a `method` and a concrete `observation`. Include
 supporting evidence in the checked entries. A schema can check completeness
 of the record. A reviewer still has to verify the observations. Approval stays
 false. Keep test evidence private and free of real people or customer data.
+
+## Measure the difficult states
+
+Test a narrow pane in a wide window. Enlarge text to 200% separately and
+check custom text spacing. At 400% zoom, let sticky regions scroll away if
+they obscure focus. Keep the skip link, account, first and last fields, and
+close action reachable. When a trigger disappears, return focus to a neighbor.
+Support keyboard and single-pointer alternatives to dragging. Prefer generous
+touch areas. The 24 by 24 CSS pixel minimum has [exceptions](https://www.w3.org/WAI/WCAG22/Understanding/target-size-minimum.html).
+An icon can be smaller than its hit area.
+
+Measure text on the actual background without rounding up. Use 4.5 to 1 for
+normal text including small bold labels. The 3 to 1 large-text threshold
+starts at 18pt regular or 14pt bold, equivalent to 24 or 18⅔ CSS pixels.
+Check required non-text indicators against adjacent colors at 3 to 1.
+Block the font and icon assets, try a long name, and repeat in forced colors.
+Keep focus, current location and hover distinct. Use approved icon variants
+without modifying official artwork. Preserve the reading order in each locale.
+
+Keep measured evidence separate from approval. When recording a journey,
+declare relevant checks in the baseline and record the actual samples in
+the observed journey. For example, these two fields belong in separate records.
+
+```json
+{"required_measurements":{"blocked":"restricted","save":"text","edge":"control"}}
+```
+
+```json
+{"measurements":{"blocked":{"kind":"restricted","revealed":false},"save":{"kind":"text","size_px":16,"bold":true,"ratio":4.8},"edge":{"kind":"control","ratio":3.1}}}
+```
+
+Record only whether a restricted name, count or value appeared. Never put
+restricted content in the receipt. A missing planned measurement is incomplete.
+An observed failure takes priority and keeps the remaining gaps visible.

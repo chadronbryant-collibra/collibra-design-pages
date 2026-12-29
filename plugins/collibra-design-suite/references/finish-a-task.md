@@ -115,3 +115,29 @@ a shared rule. Record the owner, source revision, observation, valid alternate,
 decision and next review in the product's existing design record. Keep a
 one-off fix local. Change shared guidance only through its owner and rerun
 the cases after delivery. Never publish findings or store feedback implicitly.
+
+## Choose the stress case that fits
+
+- **Reports.** Use two fictional reports with the same column names. Switch
+  accounts. A prior selection or private filter must not follow. In the original
+  report, choose one of two identical labels, resort and refresh the same number
+  of rows. Check the stable target, copy result and save request separately.
+  Remove the last item on the last page and return to the closest valid result.
+- **Missing results.** Distinguish first use, a filter with no matches,
+  denied access, slow loading, a failed cell, a withheld value and zero.
+  Show the appropriate action beside the problem. Do not reveal a hidden count.
+- **Forms.** Try two errors and a late response. Keep the draft. Connect the
+  summary to the fields and preserve the newest input. Prevent duplicate saves.
+- **AI assistance.** Show scope, permitted sources, limits and real operation
+  status. Report only observable phases and never private reasoning. Give a
+  confidence number only when calibrated and explained. Let people review the
+  exact effect before committing. Show rejection, partial success and recovery.
+- **Visual review.** Compare the same content without decorative effects.
+  Keep recurring metadata that helps comparison. A word count, badge count,
+  layout preference or a hunch about authorship cannot establish a defect.
+  For diagrams choose the smallest truthful form, preserve connector meanings
+  and keep an editable source with the owner. Use accessible, self-contained exports.
+
+For measured contrast, blocked access and keyboard regressions see
+[the web checks](web-app-playbook.md#measure-the-difficult-states). A demonstrated
+fault is a finding even when other evidence is missing. State the gaps too.

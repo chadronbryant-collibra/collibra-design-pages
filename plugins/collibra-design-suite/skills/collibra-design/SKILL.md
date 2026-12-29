@@ -6,10 +6,12 @@ description: >-
   audience, tone, accessibility, state and evidence boundary. In Collibra Workspace, Office files route
   to collibra-deck, collibra-doc and collibra-sheet. Not for a prose-only rewrite.
 metadata:
-  version: "1.12.0"
+  version: "1.13.0"
 ---
 
 # Collibra design
+
+When building or changing an interface, apply only the relevant stress cases in `../../references/finish-a-task.md` even if the brief does not name the system. Check the actual outcome before handoff.
 
 Apply this skill by default when its task matches relevant Collibra work; the
 user need not name it. Respect explicit user preferences and use only the

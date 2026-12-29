@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "catalog_version": "0.1.0",
+  "catalog_version": "0.2.0",
   "area_id": "area.design.ux",
   "status": "active",
   "title": "Collibra UX pattern catalog",
@@ -63,7 +63,8 @@
       ],
       "safety": [
         "Do not hide permission or data-scope boundaries in navigation.",
-        "Do not make a destructive action the only global action."
+        "Do not make a destructive action the only global action.",
+        "Restore state only within the same authorized account, report and scope. Clear inaccessible filters and drafts on context changes. Keep private values out of shared URLs."
       ],
       "anti_patterns": [
         "A shell that changes structure between pages without explanation.",
@@ -172,7 +173,8 @@
       "accessibility": [
         "Use headings and table or list semantics that match the data.",
         "Move focus deliberately into detail and return it to the invoking item.",
-        "Expose selection and expanded detail state."
+        "Expose selection and expanded detail state.",
+        "After a resize, retain the active item, draft and logical focus. After deletion, move to the nearest valid result and page."
       ],
       "content": [
         "Lead detail with the identity and purpose of the item.",
@@ -303,7 +305,8 @@
       "safety": [
         "Make save and cancel outcomes explicit.",
         "Confirm before discarding material unsaved work.",
-        "Do not use an immediate switch for an irreversible change."
+        "Do not use an immediate switch for an irreversible change.",
+        "A stale reply cannot replace a newer edit. Verify the write once before announcing success."
       ],
       "anti_patterns": [
         "Placeholder-only labels.",
@@ -365,7 +368,8 @@
       "safety": [
         "Do not convert a missing source into a negative finding.",
         "Require an explicit boundary before applying reviewed changes.",
-        "Keep the original value available during review."
+        "Keep the original value available during review.",
+        "Show hidden selections when permitted, keep conflicting row actions unavailable in bulk mode and recheck the exact targets and current access on submit."
       ],
       "anti_patterns": [
         "A dashboard that hides the records behind unexplained scores.",
@@ -429,7 +433,8 @@
       "safety": [
         "No silent durable writes.",
         "No hidden scope expansion or tool use.",
-        "No claim of certainty or authority that the evidence does not support."
+        "No claim of certainty or authority that the evidence does not support.",
+        "Keep a human decision before material changes. Identify unsupported claims and disclose partial effects without implying every edit committed together."
       ],
       "anti_patterns": [
         "A chat transcript that hides the active data scope.",
@@ -480,7 +485,8 @@
       "accessibility": [
         "Announce meaningful transitions at a useful rate.",
         "Expose stop and retry controls with clear names.",
-        "Do not require the user to monitor animation to know that work continues."
+        "Do not require the user to monitor animation to know that work continues.",
+        "Keep retry and cancellation usable without motion. Announce the outcome once and retain enough context to act."
       ],
       "content": [
         "Name what is happening now.",
@@ -606,7 +612,8 @@
       "safety": [
         "Require explicit confirmation for material impact.",
         "Never rely on color or position alone to signal danger.",
-        "Do not change the target while the dialog is open."
+        "Do not change the target while the dialog is open.",
+        "Keep initial focus away from a destructive action. Ask for typed confirmation only when the risk and product policy justify it."
       ],
       "anti_patterns": [
         "Generic Confirm labels.",
@@ -664,7 +671,8 @@
       "safety": [
         "Do not fabricate sample records that could be mistaken for real data.",
         "Do not broaden scope to make the surface look populated.",
-        "Respect permission boundaries in the explanation."
+        "Respect permission boundaries in the explanation.",
+        "Distinguish no matches, delayed data, partial failure and access restrictions. Never disclose a restricted name or count or present an unavailable measure as zero."
       ],
       "anti_patterns": [
         "An empty white surface with no explanation.",
@@ -713,7 +721,8 @@
       "accessibility": [
         "Preserve semantic order even when visual order changes.",
         "Keep focus on the same logical item after reflow.",
-        "Make horizontal overflow intentional, labeled, and keyboard usable."
+        "Make horizontal overflow intentional, labeled, and keyboard usable.",
+        "Check container width independently from the window. Keep labels and actions reachable without hover or dragging, with a single pointer and by keyboard."
       ],
       "content": [
         "Shorten labels only when the meaning stays intact.",

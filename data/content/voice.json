@@ -1,6 +1,6 @@
 {
   "schema_version": 2,
-  "catalog_version": "0.9.0",
+  "catalog_version": "0.10.0",
   "area_id": "area.design.content",
   "status": "active",
   "title": "Collibra content and voice contract",
@@ -98,7 +98,7 @@
     {
       "id": "content.style.plain-english",
       "name": "Use plain English",
-      "rule": "Choose the simplest structure and words that preserve the real meaning.",
+      "rule": "Choose the simplest structure and words that preserve the real meaning. Cut repeated headings and promotional filler. Keep approved terminology and conditions that prevent mistakes. Avoid exclamation marks in published copy.",
       "use_when": "The reader needs to understand a product, process, or decision quickly.",
       "avoid": "Jargon, inflated nouns, and layout that looks impressive but slows comprehension.",
       "source": "Collibra content guidance · style tips"
@@ -156,7 +156,7 @@
     {
       "id": "content.ui.action-labels",
       "name": "Action labels",
-      "contract": "Lead with a verb, name the result when useful, and reserve one primary action for the context.",
+      "contract": "Lead with a verb, name the result when useful, and reserve one primary action for the context. Distinguish opening a sharing chooser, sending, copying and creating a link. Report delivery only when verified.",
       "examples": [
         "Save changes",
         "Review sources",
@@ -168,7 +168,7 @@
     {
       "id": "content.ui.state-language",
       "name": "State language",
-      "contract": "Distinguish loading, complete, partial, failed, canceled, blocked, proposed, and confirmed states in text.",
+      "contract": "Distinguish loading, complete, partial, failed, canceled, blocked, proposed, and confirmed states in text. Keep Demo examples visibly fictional. Preserve names, variables, limits, units, dates, eligibility and irreversible outcomes across translations.",
       "examples": [
         "Still working",
         "Partially complete",
@@ -180,7 +180,7 @@
     {
       "id": "content.ui.ai-boundary",
       "name": "AI boundary language",
-      "contract": "Label generated content, show sources and uncertainty when they affect use, and name the human decision before a durable change.",
+      "contract": "Label generated content, show sources and uncertainty when they affect use, and name the human decision before a durable change. Explain how allowed sources support the answer. Use plain limits for incomplete evidence and never invent a confidence score.",
       "examples": [
         "Generated suggestion",
         "Sources used",
@@ -192,7 +192,7 @@
     {
       "id": "content.ui.error-recovery",
       "name": "Error and recovery language",
-      "contract": "Say what failed, preserve the user's work, and offer the smallest safe next action without inventing a cause.",
+      "contract": "Say what failed, preserve the user's work, and offer the smallest safe next action without inventing a cause. Say what changed, what remains safe and what is unknown. Keep the recovery action near the affected control.",
       "examples": [
         "We could not load the sources",
         "Your draft is still here",

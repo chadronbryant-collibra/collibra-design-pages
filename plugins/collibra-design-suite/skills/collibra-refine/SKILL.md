@@ -9,10 +9,12 @@ description: >-
   return the final result first and show before/after or a diff only when
   requested.
 metadata:
-  version: "1.12.0"
+  version: "1.13.0"
 ---
 
 # Collibra content refinement
+
+For a wording-only edit, use the copy test in `../../references/finish-a-task.md`. Keep access, consequence, timing, units and recovery intact. Do not launch a full interaction review for a text edit.
 
 Apply this skill by default when its task matches relevant Collibra work; the
 user need not name it. Respect explicit user preferences and use only the

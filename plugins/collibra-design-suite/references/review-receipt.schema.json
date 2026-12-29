@@ -63,6 +63,14 @@
             }
           }
         },
+        "required_measurements": {
+          "type": "object", "propertyNames": {"$ref": "#/$defs/text"},
+          "additionalProperties": {"enum": ["text", "control", "restricted"]}
+        },
+        "measurements": {
+          "type": "object", "propertyNames": {"$ref": "#/$defs/text"},
+          "additionalProperties": {"$ref": "#/$defs/measurement"}
+        },
         "presentation_exceptions": {
           "type": "array",
           "items": {
@@ -167,6 +175,23 @@
   },
   "$defs": {
     "text": {"type": "string", "pattern": "\\S"},
+    "measurement": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["kind"],
+      "properties": {
+        "kind": {"enum": ["text", "control", "restricted"]},
+        "ratio": {"type": "number", "minimum": 1, "maximum": 21},
+        "size_px": {"type": "number", "exclusiveMinimum": 0},
+        "bold": {"type": "boolean"},
+        "revealed": {"type": "boolean"}
+      },
+      "oneOf": [
+        {"properties": {"kind": {"const": "text"}}, "required": ["ratio", "size_px", "bold"], "maxProperties": 4},
+        {"properties": {"kind": {"const": "control"}}, "required": ["ratio"], "maxProperties": 2},
+        {"properties": {"kind": {"const": "restricted"}}, "required": ["revealed"], "maxProperties": 2}
+      ]
+    },
     "step": {
       "type": "object",
       "additionalProperties": false,
