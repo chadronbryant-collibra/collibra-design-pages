@@ -3,78 +3,171 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>example request review</title>
+  <title>Request queue | Demo</title>
   <style>
-    :root { color-scheme:light; --navy:#002B40; --ink:#4B4B4B; --surface:#FFFFFF; --soft:#F0F2F3; --forest:#03755F; --light-forest:#B6D8D1; --cloud:#DFE6E8; --focus:#002B40; }
+    :root { color-scheme:light; --navy:#002B40; --ink:#4B4B4B; --surface:#FFFFFF; --soft:#F0F2F3; --forest:#03755F; --cloud:#DFE6E8; }
     * { box-sizing:border-box; }
-    body { margin:0; font:16px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif; color:var(--ink); background:var(--soft); }
-    header { color:var(--surface); background:var(--navy); }
-    header > div, main, footer { width:min(100% - 2rem,72rem); margin-inline:auto; padding-block:1.25rem; }
-    h1 { margin:.25rem 0; font-size:clamp(1.8rem,5vw,3rem); }
-    h2 { color:var(--navy); }
-    .eyebrow { font-size:.8rem; font-weight:700; letter-spacing:.08em; text-transform:uppercase; }
-    .controls, .layout, .cards { display:grid; gap:1rem; }
-    .controls { grid-template-columns:minmax(12rem,24rem) auto; align-items:end; }
-    .layout { grid-template-columns:minmax(0,2fr) minmax(16rem,1fr); }
-    .cards { grid-template-columns:repeat(3,minmax(0,1fr)); }
-    .panel, .card { background:var(--surface); border:1px solid var(--cloud); border-radius:4px; padding:1rem; }
-    .card[aria-current="true"] { border:3px solid var(--forest); }
-    label { display:block; font-weight:700; }
-    select, button { min-height:44px; font:inherit; border:2px solid var(--navy); border-radius:4px; padding:.55rem .75rem; }
-    select { width:100%; background:var(--surface); color:var(--ink); }
-    button { color:var(--surface); background:var(--navy); cursor:pointer; }
-    button:hover { background:var(--forest); border-color:var(--forest); }
-    :focus-visible { outline:3px solid var(--focus); outline-offset:3px; }
-    .status { border-left:.45rem solid var(--forest); background:var(--light-forest); padding:1rem; }
-    .error { border-left-color:var(--navy); }
-    .long { max-height:15rem; overflow:auto; }
+    body { margin:0; font:16px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif; color:var(--ink); background:var(--surface); overflow-wrap:anywhere; }
+    header { border-bottom:1px solid var(--cloud); }
+    header div, main, footer { width:min(100% - 2rem,66rem); margin-inline:auto; padding-block:1rem; }
+    header div, .tools, .row { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:.75rem; }
+    strong, h1, h2 { color:var(--navy); }
+    h1 { margin-block:.25rem 1rem; font-size:clamp(1.75rem,4vw,2.25rem); }
+    h2 { margin:0 0 1rem; font-size:1.2rem; }
+    p { margin:.5rem 0; }
+    .tools { justify-content:start; align-items:end; padding-bottom:1rem; }
+    .layout { display:grid; gap:2rem; grid-template-columns:minmax(0,1.6fr) minmax(18rem,1fr); }
+    aside { background:var(--soft); padding:1.25rem; align-self:start; }
+    ul { margin:0; padding:0; }
+    .row { padding-block:.75rem; border-top:1px solid var(--cloud); }
+    .row label { display:flex; flex:1; align-items:center; gap:.5rem; min-height:44px; }
+    .row p { width:100%; margin:0; white-space:pre-wrap; }
+    label { display:block; font-weight:600; }
+    input { width:1.25rem; height:1.25rem; flex:none; accent-color:var(--forest); }
+    select, button, textarea { min-height:44px; font:inherit; color:var(--navy); background:var(--surface); border:1px solid var(--ink); border-radius:4px; padding:.5rem .75rem; max-width:100%; }
+    textarea { display:block; width:100%; min-height:6rem; margin:.25rem 0 1rem; resize:vertical; }
+    button { cursor:pointer; }
+    button:hover { border-color:var(--navy); text-decoration:underline; }
+    button[type=submit] { color:var(--surface); background:var(--navy); }
+    button:disabled { cursor:default; background:var(--soft); color:var(--ink); text-decoration:none; }
+    :focus-visible { outline:3px solid var(--navy); outline-offset:3px; }
+    #announcement { color:var(--forest); font-weight:600; min-height:1.5rem; }
+    #problem { color:var(--navy); font-weight:600; }
+    #long { max-height:10rem; overflow:auto; }
     [hidden] { display:none; }
-    @media (max-width:48rem) { .controls, .layout, .cards { grid-template-columns:1fr; } header > div, main, footer { width:min(100% - 1.25rem,72rem); } }
-    @media (prefers-reduced-motion:reduce) { *,*::before,*::after { animation:none!important; scroll-behavior:auto!important; transition:none!important; } }
+    @media (max-width:48rem) { .layout { grid-template-columns:minmax(0,1fr); gap:1rem; } .row label { min-width:100%; } }
+    @media (prefers-reduced-motion:reduce) { * { scroll-behavior:auto; } }
   </style>
 </head>
 <body>
-  <header><div><div class="eyebrow">example · proposed requests</div><h1>Choose the next request to review</h1><p>This offline prototype demonstrates the complete state model without saving or sending a selection.</p></div></header>
+  <header><div><strong>Request review</strong><span>Demo with fictional examples</span></div></header>
   <main>
-    <section aria-labelledby="journey-title">
-      <h2 id="journey-title">Review queue</h2>
-      <p>Journey: inspect the queue, choose one request, and see the next safe action. Use the state control to inspect recovery behavior.</p>
-      <div class="controls">
-        <div><label for="state">Prototype state</label><select id="state"><option value="ready">Ready</option><option value="loading">Loading</option><option value="empty">Empty</option><option value="error">Error</option><option value="long">Long content</option></select></div>
-        <button id="apply" type="button">Show state</button>
-      </div>
-    </section>
-    <p id="announcement" class="status" role="status" aria-live="polite">Ready: 3 example requests are available.</p>
+    <h1>Review requests</h1>
+    <div class="tools">
+      <div><label for="filter">Show requests</label><select id="filter">
+        <option value="all">All requests</option><option value="A">Terms only</option>
+      </select></div>
+      <div><label for="state">Demo scenario</label><select id="state">
+        <option value="ready">Ready</option><option value="fail">Next save fails</option>
+        <option value="limited">Access to B removed</option><option value="loading">Loading</option>
+        <option value="empty">Empty</option><option value="error">Load failed</option><option value="long">Long content</option>
+      </select></div>
+    </div>
     <div class="layout">
-      <section class="panel" aria-labelledby="results-title">
-        <h2 id="results-title">Requests</h2>
-        <div id="loading" hidden><p>Loading example requests…</p></div>
-        <div id="empty" hidden><p><strong>No requests are waiting.</strong></p><p>Change the state to Ready to continue the example.</p></div>
-        <div id="error" class="status error" hidden><p><strong>We could not load the example requests.</strong></p><p>No work was lost. Change the state to Ready to try the local fixture again.</p></div>
-        <div id="ready" class="cards">
-          <article class="card" tabindex="0" data-name="Terms review"><h3>Terms review</h3><p>Confirm two proposed definitions.</p><button type="button" data-select="Terms review">Select terms review</button></article>
-          <article class="card" tabindex="0" data-name="Lineage decision"><h3>Lineage decision</h3><p>Assign an owner to a example decision.</p><button type="button" data-select="Lineage decision">Select lineage decision</button></article>
-          <article class="card" tabindex="0" data-name="Access summary"><h3>Access summary</h3><p>Review a proposed audience summary.</p><button type="button" data-select="Access summary">Select access summary</button></article>
+      <section aria-labelledby="results">
+        <h2 id="results">Queue</h2>
+        <p id="loading" hidden>Loading requests…</p>
+        <p id="empty" hidden>No requests are waiting.</p>
+        <p id="error" hidden>Requests could not load. Your draft is safe. Choose Ready to retry.</p>
+        <div id="long" tabindex="0" role="region" aria-label="Extended request details" hidden>
+          <p>Compare the proposed terms with their original definitions. Review ownership and the affected audience before making a decision.</p>
+          <p>When a request changes the meaning of an existing term, explain which reports are affected. Include the original wording so readers can compare the two versions.</p>
         </div>
-        <div id="long" class="long" tabindex="0" aria-label="Long example request details" hidden>
-          <h3>Long request details</h3>
-          <p>This named, keyboard-focusable region demonstrates safe overflow. A real request may contain context, evidence, constraints, alternatives, consequences, and unresolved questions that must remain readable without pushing the primary action off the page.</p>
-          <p>The content wraps inside the panel and the region scrolls vertically when needed. It contains no customer, tenant, or live product data. Its only purpose is to exercise the long-content layout and reading order.</p>
-          <p>Keep material conditions beside the decision they change. Do not reduce type size, hide evidence, or promote proposed content simply to make a dense request fit.</p>
-        </div>
+        <ul id="ready">
+          <li class="row"><label><input type="checkbox" value="A">A. Terms review</label><button type="button">Copy ID A</button><p hidden></p></li>
+          <li class="row"><label><input type="checkbox" value="B">B. Lineage decision</label><button type="button">Copy ID B</button><p hidden></p></li>
+          <li class="row"><label><input type="checkbox" value="C">C. Access summary</label><button type="button">Copy ID C</button><p hidden></p></li>
+        </ul>
+        <p id="copied" role="status"></p>
       </section>
-      <aside class="panel" aria-labelledby="selection-title"><h2 id="selection-title">Selection</h2><p id="selection">Nothing selected. Choose a request when the Ready state is visible.</p><p><strong>Effect:</strong> this selection exists only in page memory and disappears when the file closes or reloads.</p></aside>
+      <aside aria-labelledby="title">
+        <h2 id="title">Add a review note</h2>
+        <form>
+          <p id="summary" role="status">Select requests to add a note.</p>
+          <label for="note">Note</label>
+          <p id="problem" role="alert"></p>
+          <textarea id="note" required aria-describedby="problem"></textarea>
+          <button type="submit" aria-describedby="summary" disabled>Save note</button>
+          <p id="announcement" role="status"></p>
+        </form>
+      </aside>
     </div>
   </main>
-  <footer><p>example design-suite example. Generated and proposed content needs owner review. Source inspection is not rendered, browser, keyboard, or assistive-technology acceptance.</p></footer>
+  <footer>Demo notes disappear when you reload this page. Copy ID writes only the fictional identifier to your clipboard.</footer>
   <script>
-    const names=['loading','empty','error','ready','long'];
-    const state=document.getElementById('state');
-    const announcement=document.getElementById('announcement');
-    const messages={loading:'Loading: the example request fixture is being prepared.',empty:'Empty: no example requests are waiting.',error:'Error: the example fixture could not be shown. No work was lost.',ready:'Ready: 3 example requests are available.',long:'Long content: request details are available in a scrollable named region.'};
-    function showState(){const selected=state.value;names.forEach(name=>document.getElementById(name).hidden=name!==selected);announcement.textContent=messages[selected];}
-    document.getElementById('apply').addEventListener('click',showState);
-    document.querySelectorAll('[data-select]').forEach(button=>button.addEventListener('click',()=>{document.querySelectorAll('.card').forEach(card=>card.removeAttribute('aria-current'));button.closest('.card').setAttribute('aria-current','true');document.getElementById('selection').textContent=`Selected: ${button.dataset.select}. Review its proposed details before any durable action.`;}));
+    const byId = id => document.getElementById(id);
+    const state = byId('state'), filter = byId('filter'), note = byId('note');
+    const statusText = byId('announcement'), problem = byId('problem');
+    const button = document.querySelector('button[type=submit]');
+    const boxes = [...document.querySelectorAll('input')];
+    let saving = false;
+    const selected = () => boxes.filter(box => box.checked);
+    const available = () => ['ready', 'fail', 'limited'].includes(state.value);
+    function refresh() {
+      for (const id of ['loading', 'empty', 'error', 'long', 'ready']) {
+        byId(id).hidden = id === 'ready' ? !available() : state.value !== id;
+      }
+      for (const box of boxes) {
+        const row = box.closest('li');
+        row.hidden = filter.value !== 'all' && box.value !== filter.value;
+        box.disabled = saving || (state.value === 'limited' && box.value === 'B');
+      }
+      const ids = selected().map(box => box.value);
+      const hidden = selected().filter(box => box.closest('li').hidden).length;
+      byId('summary').textContent = !available() ? 'Choose Ready to return to the queue.'
+        : ids.length ? ids.length + ' selected (' + ids.join(', ') + '). ' + hidden + ' hidden by filters.'
+        : 'Select requests to add a note.';
+      button.disabled = saving || !available() || !ids.length;
+      note.readOnly = saving;
+      filter.disabled = saving;
+    }
+    for (const control of [...boxes, filter, state]) {
+      control.addEventListener('change', () => {
+        if (!saving) statusText.textContent = '';
+        byId('copied').textContent = '';
+        if (state.value === 'limited' && !saving && boxes[1].checked) {
+          boxes[1].checked = false;
+          problem.textContent = 'Access changed. B was removed from the selection. Check the remaining requests.';
+        }
+        refresh();
+      });
+    }
+    for (const box of boxes) {
+      box.closest('li').querySelector('button').addEventListener('click', async () => {
+        try {
+          await navigator.clipboard.writeText(box.value);
+          byId('copied').textContent = 'Copied ID ' + box.value + '.';
+        } catch {
+          byId('copied').textContent = 'Copy unavailable. Select this ID manually: ' + box.value;
+        }
+      });
+    }
+    document.querySelector('form').addEventListener('submit', async event => {
+      event.preventDefault();
+      if (button.disabled || saving) return;
+      const batch = selected();
+      const draft = note.value.trim();
+      if (!draft) {
+        problem.textContent = 'Enter a note before saving.';
+        note.focus();
+        return;
+      }
+      const fail = state.value === 'fail';
+      saving = true;
+      problem.textContent = '';
+      statusText.textContent = 'Saving…';
+      refresh();
+      await new Promise(resolve => setTimeout(resolve, 450));
+      saving = false;
+      statusText.textContent = '';
+      const restricted = state.value === 'limited' && batch.some(box => box.value === 'B');
+      if (restricted || fail || !available()) {
+        if (restricted) boxes[1].checked = false;
+        if (fail && state.value === 'fail') state.value = 'ready';
+        problem.textContent = restricted ? 'Nothing saved. Access changed. Review the remaining selection before retrying.'
+          : 'Nothing saved. Your note is here. Check the queue and try again.';
+      } else {
+        for (const box of batch) {
+          const saved = box.closest('li').querySelector('p');
+          saved.textContent = draft;
+          saved.hidden = false;
+        }
+        statusText.textContent = 'Saved for ' + batch.map(box => box.value).join(', ') + '.';
+        note.value = '';
+      }
+      refresh();
+      note.focus();
+    });
   </script>
 </body>
 </html>

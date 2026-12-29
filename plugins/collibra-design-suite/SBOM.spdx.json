@@ -2,8 +2,8 @@
   "spdxVersion": "SPDX-2.3",
   "dataLicense": "CC0-1.0",
   "SPDXID": "SPDXRef-DOCUMENT",
-  "name": "collibra-design-suite-1.10.0",
-  "documentNamespace": "https://github.com/chadronbryant-collibra/collibra-design-pages/sbom/1.10.0",
+  "name": "collibra-design-suite-1.12.0",
+  "documentNamespace": "https://github.com/chadronbryant-collibra/collibra-design-pages/sbom/1.12.0",
   "creationInfo": {
     "created": "2026-09-11T00:00:00Z",
     "creators": [
@@ -14,7 +14,7 @@
     {
       "name": "collibra-design-suite",
       "SPDXID": "SPDXRef-Package",
-      "versionInfo": "1.10.0",
+      "versionInfo": "1.12.0",
       "downloadLocation": "NOASSERTION",
       "filesAnalyzed": true,
       "licenseConcluded": "NOASSERTION",
@@ -29,7 +29,7 @@
       "checksums": [
         {
           "algorithm": "SHA256",
-          "checksumValue": "0ae97a8d97423548e8a2868dec58eb48578e70cd3b6ee59c7e2c0c23ad9b0226"
+          "checksumValue": "17a1537b77aacbb379ec7d0499d6ee9c101469c9604f255a6a93b63f504152e9"
         }
       ]
     },
@@ -39,7 +39,7 @@
       "checksums": [
         {
           "algorithm": "SHA256",
-          "checksumValue": "5a1b2a385654049c631f3ca9607546b38ce0873ece82ceee947e1b4faac25a80"
+          "checksumValue": "6149f084bd80e2b2097b6aead766410c1b0d21edc6c06f5d97f793f1f01bb95e"
         }
       ]
     },
@@ -89,7 +89,7 @@
       "checksums": [
         {
           "algorithm": "SHA256",
-          "checksumValue": "349be022a510b662332672b8dec5520a69755cc07d9748fb17535b358e17b035"
+          "checksumValue": "08ce58c07d129f4f975b7e3f6918cfd970c14d25dc7251dabf04f248e57b8501"
         }
       ]
     },
@@ -99,7 +99,7 @@
       "checksums": [
         {
           "algorithm": "SHA256",
-          "checksumValue": "7c7491da675d42e7e8f1e56492f07b34cfda0ceae4c88843459408e83c128c9d"
+          "checksumValue": "5d797f867b0d3433382a95ba6a92c14c6e3ecbbd0519460e2826b4c9f1ed3cf6"
         }
       ]
     },
@@ -309,7 +309,7 @@
       "checksums": [
         {
           "algorithm": "SHA256",
-          "checksumValue": "3d2b8fef853c3762ef2faf93a6399a57149aed393adc05bee823f2ef32098452"
+          "checksumValue": "199f148fbbcec3500222d30ed0e1672b0ce39d3d1f615baad83a343fafdbbfeb"
         }
       ]
     },
@@ -319,7 +319,7 @@
       "checksums": [
         {
           "algorithm": "SHA256",
-          "checksumValue": "18aeb1c7b5cff66b1a5ab3f3cb54d2a4f3a01a40f801a413aed9045726933da0"
+          "checksumValue": "985f523059060116cdd1e789ee2300ab7c1ce7f809da8c692c0531ed9d2a5f1c"
         }
       ]
     },
@@ -539,7 +539,7 @@
       "checksums": [
         {
           "algorithm": "SHA256",
-          "checksumValue": "7d78653491ff5ca260db6ec176e67eecfecd3f594f4049af37586fe664f6bfdb"
+          "checksumValue": "23b520232843abe7171384055e538c3cb2edcb9f756c82a09849cf5f92681549"
         }
       ]
     },
@@ -569,7 +569,7 @@
       "checksums": [
         {
           "algorithm": "SHA256",
-          "checksumValue": "f7f0c5a1532ee829699d3365883fe963ac31c9d3c17458251df4c7616ec2d3d0"
+          "checksumValue": "c2ab1538b693089d6e7df42670197cda6dc1aa6d2527fbfe8b2a93d2fb6dab3a"
         }
       ]
     },
@@ -579,7 +579,7 @@
       "checksums": [
         {
           "algorithm": "SHA256",
-          "checksumValue": "6b931a187052e6117f41ff72256ed250f3d2aee8ff1fac65e5e4c8c8cbd1d68d"
+          "checksumValue": "7189f0dcd459dc7b79129d94298aebb4f5cb0dfce011b5acee38bbcedd2df3b0"
         }
       ]
     },
@@ -590,6 +590,26 @@
         {
           "algorithm": "SHA256",
           "checksumValue": "5f1e5852f9059f12e5c45e5d0d306b02c33d6fb39a4d0320d87c1415f9526aa8"
+        }
+      ]
+    },
+    {
+      "SPDXID": "SPDXRef-File-802d3e06d40cc2e7",
+      "fileName": "./references/finish-a-task.md",
+      "checksums": [
+        {
+          "algorithm": "SHA256",
+          "checksumValue": "ddd83ea19bc7a170dfb84397f7ad311f6c69f88d4cdc26d639fd9f63a490cd24"
+        }
+      ]
+    },
+    {
+      "SPDXID": "SPDXRef-File-fecbc3646d51c99d",
+      "fileName": "./references/finish-review.json",
+      "checksums": [
+        {
+          "algorithm": "SHA256",
+          "checksumValue": "af760b79fbb47e545df47bd1a72959a3a7cc7ac8d1845386cc04bbb548d86519"
         }
       ]
     },
@@ -639,7 +659,7 @@
       "checksums": [
         {
           "algorithm": "SHA256",
-          "checksumValue": "6c474f98c7b448bfa200e79159cd544e2a33fc97176a28c7f325fb2c0223d343"
+          "checksumValue": "9eaa219d2ea7d3985b487276390add88a946045d0d881e3c8c645effaf8d15fc"
         }
       ]
     },
@@ -679,7 +699,7 @@
       "checksums": [
         {
           "algorithm": "SHA256",
-          "checksumValue": "34a1969fb8a79758a139aadbb8a6db5fa5f4e413d59e974955a03b071af117c4"
+          "checksumValue": "98304be811ee8d3ae2b5bf09c320c8ba43152091afbd1cea119dc381353bb9e0"
         }
       ]
     },
@@ -689,7 +709,7 @@
       "checksums": [
         {
           "algorithm": "SHA256",
-          "checksumValue": "043934eeb3ee534044107417d5b254d3069019114fd79f854cb59ec18eb33efb"
+          "checksumValue": "a1d6a9268d91ec27ed57e7226aef98ba3f5fc62e7702578c62dc7eaf124263db"
         }
       ]
     },
@@ -699,7 +719,7 @@
       "checksums": [
         {
           "algorithm": "SHA256",
-          "checksumValue": "e870bee5e89034dda7db2276b20c1728d006a6e2faa81cc6b8780812360bd522"
+          "checksumValue": "54c85a5954a448063ef18647aa94113f0b0eab053188d4e58e31a08e7180948f"
         }
       ]
     },
@@ -709,7 +729,7 @@
       "checksums": [
         {
           "algorithm": "SHA256",
-          "checksumValue": "734d566d3ec29b571ea7ec1b44e3d8d80cc11ecaa212ba34fd3066b5cb41b29d"
+          "checksumValue": "594bad1f3275b5b2182b63785748d01ea63c85ab9160fe2d50efd264d817cff6"
         }
       ]
     },
@@ -719,7 +739,7 @@
       "checksums": [
         {
           "algorithm": "SHA256",
-          "checksumValue": "3fa3d4c50b6d0fae9eb88c8d4396d131ac804def7663f806bed97130a51edf6b"
+          "checksumValue": "a3a1a1ccd393487ce4842fb7d811c7f0d9c2e807aee99a270f5f7926e78a6d5a"
         }
       ]
     },

@@ -21,7 +21,12 @@ loading, empty, error, ready, and long-content states. The `cross-medium/`
 example applies one portable brief to a dashboard summary, message, and spoken
 update while preserving fact IDs, state, and source. The `speech/` example
 shows pace and estimated-duration planning without claiming an official speech
-contract. Each example is example and remains proposed.
+contract. Each example uses fictional data and remains proposed.
+
+In the Demo queue, select all three requests, filter to Terms only, then
+choose Next save fails. Save a note, retry and clear the filter. Compare
+the affected IDs with the [walkthrough](../references/finish-review.json).
+Use Access to B removed during a save to try a permission change.
 
 HTML examples use measured palette values and clearly
 labeled system-font and content-driven responsive fallbacks. Those fallbacks

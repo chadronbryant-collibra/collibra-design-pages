@@ -3,7 +3,7 @@
 ## Frame the result
 
 Identify the reader, decision, medium, content or data source, and requested
-output. Ask at most two focused questions only when missing inputs would
+output. Ask for clarification when missing inputs would
 materially change the result. Otherwise make a low-risk assumption and label
 it in the handoff. When the work will produce several outputs or move between
 tools, use `./design-brief.schema.json` as the portable brief.
@@ -21,7 +21,7 @@ metrics, owners, dates, links, or brand approvals. Mark proposed data clearly.
    experience.
 2. Name the reader and their job. Use a working persona only as a reader lens,
    never as a stereotype. If the audience changes the meaning and the user did
-   not provide it, ask one focused question; otherwise make a low-risk
+   not provide it, clarify it. Otherwise make a low-risk
    assumption and label it.
 3. Choose one primary tone mode. Keep the three voice pillars steady while the
    emphasis changes for the moment and medium.

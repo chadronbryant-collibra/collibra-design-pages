@@ -1,5 +1,18 @@
 # Changelog
 
+## 1.12.0 (2026-12-29)
+
+- Choose a layout from the reader’s task. Check that edits keep the right actions, targets, facts and recovery paths. Compare a filtered Demo queue and record incomplete checks or local exceptions in the optional journey section of the review receipt.
+- Keep existing review receipts valid. Adding a journey does not grant approval.
+
+## 1.11.0 (2026-12-29)
+
+- Add an optional web completion record to review receipts. Keep partial reviews valid. Check a journey across screen sizes, recovery, accessibility and human visual review before calling it complete.
+
+## 1.10.1 (2026-12-16)
+
+- Describe editable day and date pairs, checkbox timestamps and interaction checks in the creation playbook.
+
 ## 1.10.0 (2026-12-14)
 
 - Fold `collibra-create` into `collibra-design`. The `collibra-create` skill and its details reference are removed; `collibra-design` now covers choosing a pattern and making a web app, Artifact, dashboard, prototype, diagram, UI flow or data story.

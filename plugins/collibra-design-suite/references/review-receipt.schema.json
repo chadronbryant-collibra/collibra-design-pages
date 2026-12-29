@@ -34,6 +34,182 @@
         }
       }
     },
+    "journey": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["revision", "route", "task", "actor", "fixture", "steps", "gaps"],
+      "properties": {
+        "revision": {"$ref": "#/$defs/text"},
+        "route": {"$ref": "#/$defs/text"},
+        "task": {"$ref": "#/$defs/text"},
+        "actor": {"$ref": "#/$defs/text"},
+        "fixture": {"$ref": "#/$defs/text"},
+        "steps": {
+          "type": "object",
+          "propertyNames": {"$ref": "#/$defs/text"},
+          "additionalProperties": {"$ref": "#/$defs/step"}
+        },
+        "gaps": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["check", "reason", "owner", "next"],
+            "properties": {
+              "check": {"$ref": "#/$defs/text"},
+              "reason": {"$ref": "#/$defs/text"},
+              "owner": {"$ref": "#/$defs/text"},
+              "next": {"$ref": "#/$defs/text"}
+            }
+          }
+        },
+        "presentation_exceptions": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["rule", "scope", "reason", "owner", "decision", "review_on"],
+            "properties": {
+              "rule": {"$ref": "#/$defs/text"},
+              "scope": {"$ref": "#/$defs/text"},
+              "reason": {"$ref": "#/$defs/text"},
+              "owner": {"$ref": "#/$defs/text"},
+              "decision": {"$ref": "#/$defs/text"},
+              "review_on": {"type": "string", "format": "date"}
+            }
+          }
+        }
+      },
+      "anyOf": [
+        {"properties": {"steps": {"minProperties": 1}}},
+        {"properties": {"gaps": {"minItems": 1}}}
+      ]
+    },
+    "web_completion": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "revision",
+        "route",
+        "task",
+        "narrow_width",
+        "wide_width",
+        "results"
+      ],
+      "properties": {
+        "revision": {
+          "type": "string",
+          "pattern": "\\S"
+        },
+        "route": {
+          "type": "string",
+          "pattern": "\\S"
+        },
+        "task": {
+          "type": "string",
+          "pattern": "\\S"
+        },
+        "narrow_width": {
+          "type": "integer",
+          "const": 320
+        },
+        "wide_width": {
+          "type": "integer",
+          "minimum": 1024
+        },
+        "results": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "narrow",
+            "wide",
+            "keyboard",
+            "assistive",
+            "contrast",
+            "motion",
+            "states",
+            "recovery",
+            "visual"
+          ],
+          "properties": {
+            "narrow": {
+              "$ref": "#/$defs/pass"
+            },
+            "wide": {
+              "$ref": "#/$defs/pass"
+            },
+            "keyboard": {
+              "$ref": "#/$defs/pass"
+            },
+            "assistive": {
+              "$ref": "#/$defs/pass"
+            },
+            "contrast": {
+              "$ref": "#/$defs/pass"
+            },
+            "motion": {
+              "$ref": "#/$defs/pass"
+            },
+            "states": {
+              "$ref": "#/$defs/pass"
+            },
+            "recovery": {
+              "$ref": "#/$defs/pass"
+            },
+            "visual": {
+              "$ref": "#/$defs/pass"
+            }
+          }
+        }
+      }
+    },
     "approval": {"const": false}
+  },
+  "$defs": {
+    "text": {"type": "string", "pattern": "\\S"},
+    "step": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["role", "name", "targets", "request", "effect", "facts", "method", "observation"],
+      "properties": {
+        "role": {"$ref": "#/$defs/text"},
+        "name": {"$ref": "#/$defs/text"},
+        "targets": {"type": "array", "items": {"$ref": "#/$defs/text"}, "uniqueItems": true},
+        "request": {"$ref": "#/$defs/text"},
+        "effect": {"$ref": "#/$defs/text"},
+        "facts": {
+          "type": "object",
+          "propertyNames": {"$ref": "#/$defs/text"},
+          "additionalProperties": {"$ref": "#/$defs/text"}
+        },
+        "method": {"$ref": "#/$defs/text"},
+        "observation": {"$ref": "#/$defs/text"}
+      }
+    },
+    "pass": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["result", "method", "observation"],
+      "properties": {
+        "result": {"const": "pass"},
+        "method": {"type": "string", "pattern": "\\S"},
+        "observation": {"type": "string", "pattern": "\\S"}
+      }
+    }
+  },
+  "if": {"required": ["web_completion"]},
+  "then": {
+    "properties": {
+      "journey": {"properties": {"gaps": {"maxItems": 0}, "steps": {"minProperties": 1}}},
+      "evidence": {
+        "minItems": 1,
+        "items": {"properties": {
+          "status": {"const": "checked"},
+          "check": {"pattern": "\\S"},
+          "method": {"pattern": "\\S"},
+          "supports": {"pattern": "\\S"}
+        }}
+      }
+    }
   }
 }

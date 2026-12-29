@@ -6,6 +6,10 @@ services, security, data, and release evidence establish more.
 Apply the bundled `medium.web-app` guidance as a local creation adaptation; it
 does not claim a measured brand rule.
 
+Before editing a working flow, use [Finish a task](finish-a-task.md) to
+choose a route and freeze the expected behavior. Use its worked comparison
+alongside the nine checks below. Keep incomplete reviews open.
+
 ## Model the experience before styling
 
 Write down the primary reader and decision, then define:
@@ -70,3 +74,48 @@ Return the runnable prototype and a compact state-and-evidence handoff. Use
 `review-receipt.schema.json` when a machine-readable receipt helps. The receipt
 separates generated, proposed, reviewed, and confirmed content and records
 each check as `checked` or `not-checked`; it never grants approval.
+
+## Finish one journey
+
+**Make the next action obvious. Keep the reader oriented. Prove the way back.**
+
+Take one task from entry through a result and a recoverable mistake. Use the
+existing Collibra tokens, voice, navigation, account controls and terminology.
+In a shared workspace, preserve the active context and filters when the reader
+opens a detail or returns from another tool. Show which data and scope an
+action affects before committing it. A new page rarely needs another masthead.
+
+For example, in a Demo queue of fictional requests, open the oldest request,
+change a date and trigger a validation failure. Preserve the edit. Explain how
+to fix it beside the field. After saving, announce the outcome and return to
+the same filtered list. If the item disappeared, move focus to the next
+meaningful row or empty state.
+
+Review the rendered result with [the editing checklist](ai-tells.md).
+Remove any line that restates a heading, any badge that only repeats a normal
+status and any panel that adds no grouping. Keep meaningful conditions and
+labels. Compare the page with its neighbours. Check text alignment, wrapping,
+reading order and what actually attracts attention. Fix defects and repeat
+the affected steps on the final revision.
+
+| Result key | What to demonstrate on this route |
+|---|---|
+| narrow | At 320 CSS pixels, reflow the page. Keep any essential two-dimensional table scroll local and named. |
+| wide | At 1024 CSS pixels or wider, resize with a detail selected. Keep the selection and a usable path back. |
+| keyboard | Complete the task both ways with visible, unobscured focus. Check Escape, dialog return and sticky bars. |
+| assistive | Use a screen reader. Check names, errors, changes in status and meaningful order. Name the tool used. |
+| contrast | Measure actual text and control pairs, including hover and selected states. Pair colour with words or shape. |
+| motion | Try reduced motion and a solid alternative to translucent layers. Keep the outcome apparent. |
+| states | Try waiting, no results, long labels, limited access and populated data. Avoid shifting the action under a pointer. |
+| recovery | Cause a failure and retry. Preserve input and prevent duplicate saves. |
+| visual | A person reviews both widths and verifies that the main action, scope and outcome remain clear. |
+
+These widths are review samples, not brand breakpoints. Keep a partial review
+when a check fails or is unavailable. State the failure and next action. Never
+turn an automated scan into a human observation. For a completed review of one
+flow, include `web_completion` in the [receipt](review-receipt.schema.json)
+with revision, route, task, measured widths and all nine results. Each result
+needs `"result": "pass"`, a `method` and a concrete `observation`. Include
+supporting evidence in the checked entries. A schema can check completeness
+of the record. A reviewer still has to verify the observations. Approval stays
+false. Keep test evidence private and free of real people or customer data.

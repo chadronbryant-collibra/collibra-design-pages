@@ -9,7 +9,7 @@ description: >-
   return the final result first and show before/after or a diff only when
   requested.
 metadata:
-  version: "1.10.0"
+  version: "1.12.0"
 ---
 
 # Collibra content refinement
@@ -18,6 +18,11 @@ Apply this skill by default when its task matches relevant Collibra work; the
 user need not name it. Respect explicit user preferences and use only the
 smallest relevant guidance. Before brand-dependent work, follow
 `../../references/brand-refresh.md`, including its 60-day source review check.
+
+For UI copy only, use the copy test in `../../references/finish-a-task.md`.
+Compare variables, limits, audience, consequences and recovery before and
+after the edit. Return just the requested copy. Skip the UI workflow for
+ordinary writing.
 
 
 Use this skill when the user wants the content changed. Read

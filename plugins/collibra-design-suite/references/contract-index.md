@@ -36,9 +36,10 @@ full public snapshot is in `references/catalog/`; the visual reference is the
 | Slides | `slides-contract.md` | Reader-first slide hierarchy, safe areas, accessibility, evidence, and translation to web, docs, and product. |
 | Registry | `catalog/registry/design-registry.json` | Metadata-only source labels, collection maturity, working-default options, and channel policy. |
 | Portable creation brief | `design-brief.schema.json` | Closed handoff for reader, decision, source, output, medium, optional tone and constraints, and fact-level state and provenance. |
+| Interactive tasks and UI copy | [Finish a task](finish-a-task.md) and [Demo receipt](finish-review.json) | Choose a surface, preserve actions and facts, check the result and record what to try next. |
 | Web-app creation | `web-app-playbook.md` | Journeys, screens, state model, semantic HTML, public offline prototypes, authorized private-tool routing, and acceptance checks. |
 | Native authoring acceptance | `catalog/content/guide-patterns.json#reader_authoring` and `catalog/content/authoring-review.schema.json` | Reader intent, information architecture, proportional native features, material constraints and evidence, preserved structure, requested notes, and six explicit inspection checks. |
-| Review receipt | `review-receipt.schema.json` | Machine-readable separation of output states and checked or not-checked evidence. It is not approval. |
+| Review receipt | `review-receipt.schema.json` | Machine-readable separation of output states and checked or not-checked evidence. Use the optional `web_completion` section only for a fully checked flow. It is not approval. |
 
 ## Reader lenses
 

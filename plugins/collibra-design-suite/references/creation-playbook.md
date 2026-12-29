@@ -13,7 +13,8 @@ keeps its stable ID, text, `confirmed` or `proposed` state, and source across
 outputs. Use trimmed, nonempty, non-NUL strings and keep every fact ID unique
 within the brief.
 
-Ask no more than two questions. Safe defaults are a general reader, clearly
+Clarify missing facts that would change the result. Reuse settled decisions.
+Safe defaults are a general reader, clearly
 labeled example data, and an editable draft that needs owner review. Return
 the brief as part of the requested output or pass it to the selected tool. Do
 not save, upload, or register it automatically.
@@ -92,3 +93,25 @@ native-authoring checks using `catalog/content/authoring-review.schema.json`.
 Use `not-checked` with the reason when native or rendered review is unavailable.
 A valid record alone does not establish content readiness, human acceptance or
 publication authority. Keep the receipt in the private handoff.
+
+## Editable tracker dates and completion
+
+When people plan by elapsed days and calendar dates, put Day and Due side by
+side. Use whole numbers for Day and a native date picker for Due. State the
+start date once. Make day 1 the start date. Keep both cells visually editable
+only when editing either one actually updates its partner.
+
+Use a short header note such as “Enter a day or pick a date. Your last edit
+sets the other value.” Keep one date per task as the calendar source. Check
+that changing a date moves its calendar entry and leaves notes and links in
+place. Test a month boundary, switching direction twice and clearing a row.
+When the start moves, a fixed date stays fixed and a fixed day moves with it.
+
+For a completion history, pair Done with Completed at. Use a native checkbox
+and a dedicated timestamp field. Explain whether unchecking removes the time.
+Keep the check visible without relying on color. Show a blank for unfinished
+tasks. Exclude blank tasks from progress totals. For manual checklists, omit
+the timestamp unless someone needs to know when work finished.
+
+The spreadsheet author owns the bound script and live interaction checks.
+If a trigger is unavailable, label one input and its calculated output clearly.

@@ -1,6 +1,6 @@
 # Collibra design suite
 
-Version `1.10.0`. See the [changelog](CHANGELOG.md) for package changes.
+Version `1.12.0`. See the [changelog](CHANGELOG.md) for package changes.
 
 Use the suite for Collibra design, guides, decks and writing. Relevant skills
 apply without being named. The source review check refreshes brand guidance
@@ -28,6 +28,13 @@ linked in [brand refresh](references/brand-refresh.md); use your Collibra sign-i
 plugin useful when the atlas is not available. It includes a metadata-only
 registry snapshot so the package can explain source maturity and channel
 policy without receiving local paths or licensed asset files.
+
+## Improve a working screen
+
+Try “Review a Demo queue where filtering hides two selected rows. What will
+Save change?” Use [Finish a task](references/finish-a-task.md) to compare
+a flow before and after an edit. The [worked receipt](references/finish-review.json)
+uses fictional examples and leaves human checks open.
 
 ## Design a web app
 

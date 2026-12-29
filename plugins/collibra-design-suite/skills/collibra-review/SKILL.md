@@ -7,7 +7,7 @@ description: >-
   return ranked, evidence-backed findings and do not silently redesign the
   artifact.
 metadata:
-  version: "1.10.0"
+  version: "1.12.0"
 ---
 
 # Collibra pre-ship review
@@ -16,6 +16,10 @@ Apply this skill by default when its task matches relevant Collibra work; the
 user need not name it. Respect explicit user preferences and use only the
 smallest relevant guidance. Before brand-dependent work, follow
 `../../references/brand-refresh.md`, including its 60-day source review check.
+
+For an interactive flow or chart, use `../../references/finish-a-task.md`.
+Compare the actual targets, facts and outcomes with the earlier revision.
+Report failed, missing and unobserved steps separately. Keep review read-only.
 
 
 Use this as a review gate, not as an invisible rewrite: do not edit the artifact
@@ -27,7 +31,7 @@ requester what kind of data appears and where, without repeating it, and resume
 only after it is removed or replaced with synthetic data. Read
 `../../references/contract-index.md`, the relevant bundled catalog, and
 `../../references/output-protocol.md` before reporting findings.
-For a web app, also read `../../references/web-app-playbook.md`. When a
+For a web app, also read `../../references/web-app-playbook.md`. Apply its finish pass before calling a flow complete. Report missing checks and leave the flow in review if evidence is incomplete. When a
 machine-readable handoff is requested, use
 `../../references/review-receipt.schema.json`.
 

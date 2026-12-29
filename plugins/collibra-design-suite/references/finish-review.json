@@ -1,0 +1,45 @@
+{
+  "schema_version": 1,
+  "artifact": "Demo request queue with fictional examples",
+  "states": {
+    "generated": [],
+    "proposed": ["Filtered queue review exercise"],
+    "reviewed": ["Expected outcomes in a fictional walkthrough"],
+    "confirmed": []
+  },
+  "evidence": [
+    {"check": "Interaction design", "status": "checked", "method": "Walkthrough of the fictional case", "supports": "Expected behavior only"},
+    {"check": "Product acceptance", "status": "not-checked", "method": "No product trial", "supports": "No completion claim"}
+  ],
+  "journey": {
+    "revision": "demo-plan",
+    "route": "/requests",
+    "task": "Save a note for three selected requests",
+    "actor": "Demo reviewer",
+    "fixture": "Demo queue A, B and C",
+    "steps": {
+      "copy": {
+        "role": "button", "name": "Copy ID A", "targets": ["A"],
+        "request": "copy-id", "effect": "clipboard-only",
+        "facts": {"scope": "A"},
+        "method": "Walkthrough", "observation": "Selection stays unchanged."
+      },
+      "save-failed": {
+        "role": "button", "name": "Save note", "targets": ["A", "B", "C"],
+        "request": "save-note", "effect": "draft-retained",
+        "facts": {"selected": "3", "hidden": "2", "saved": "0"},
+        "method": "Walkthrough", "observation": "Only A is visible. All three remain selected and the draft can be corrected."
+      },
+      "retry": {
+        "role": "button", "name": "Save note", "targets": ["A", "B", "C"],
+        "request": "save-note", "effect": "one-update",
+        "facts": {"selected": "3", "hidden": "2", "saved": "3"},
+        "method": "Walkthrough", "observation": "One successful update covers all selected IDs. Filtering still shows A."
+      }
+    },
+    "gaps": [
+      {"check": "Product acceptance", "reason": "Fictional walkthrough", "owner": "Product reviewer", "next": "Run all nine checks in the actual application."}
+    ]
+  },
+  "approval": false
+}
