@@ -38,7 +38,7 @@ For more detail, see the bundled [voice guidance](plugins/collibra-design-suite/
 4. Run the checks below from the repository root. Put build output outside
    the checkout.
 5. Open a pull request explaining who benefits, what changes, and what you
-   verified. Changes need current checks and owner review.
+   verified. Include the local results for owner review.
 
 ```sh
 python3 -m unittest discover -s tests -v
@@ -47,8 +47,7 @@ python3 scripts/check_commit_metadata.py --base <exact-base-commit>
 ```
 
 Use GitHub no-reply author and committer identities for public commits.
-The metadata check covers newly proposed commits; deployment checks the final
-publishing commit. Historical metadata needs its own review and is not rewritten
+Check the proposed commits and the final publishing commit locally. Historical metadata needs its own review and is not rewritten
 by this process.
 
 To preview the site, serve the repository over HTTP, then open the local URL:
@@ -58,7 +57,7 @@ python3 -m http.server 8000 --bind 127.0.0.1
 ```
 
 Check the affected page's reading order, keyboard access, and narrow layout.
-Merging runs validation. Publishing the site requires the separate
+Pushes and pull requests do not start CI. Publishing the site uses the
 [manual workflow](#publish-a-reviewed-site). Version tags drive package releases.
 
 ## License
@@ -69,8 +68,7 @@ excluded. See [LICENSE.md](LICENSE.md).
 
 ## Publish a reviewed site
 
-1. Confirm that the reviewed pull request is up to date and all four
-   required checks have passed on its exact head. Verify the author and
+1. Confirm that the reviewed pull request is up to date. Verify the author and
    committer with `python3 scripts/check_commit_metadata.py --base <base-sha>`.
 2. Preserve both no-reply identities. A server-side rebase can replace the
    committer even when the file tree is identical. Use a protected
@@ -79,7 +77,7 @@ excluded. See [LICENSE.md](LICENSE.md).
    the update. Never force the update.
 3. Fetch main again. Confirm GitHub recorded the merge, compare the merged
    tree with the reviewed tree, and repeat the metadata check from the
-   previous base on main. Check the main validation results.
+   previous base on main.
 4. Run **deploy design atlas** from main. Supply the full reviewed main
    commit as `publication_sha`.
 

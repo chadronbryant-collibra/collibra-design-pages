@@ -1,6 +1,6 @@
 {
   "$schema": "collibra-design/public-candidate-provenance/v1",
-  "sourceCommit": "0bdc4393bb462ce18c100b30175624deaaa16580",
+  "sourceCommit": "c31de8479011b5ad9ef6b0ff72bb17f013f2f3d4",
   "sanitizerVersion": "1.0.0",
   "contractVersion": "1.12.0",
   "allowlistVersion": "1.0.5",
@@ -45,12 +45,12 @@
     },
     {
       "path": ".github/workflows/pages.yml",
-      "sha256": "a26675985f8d2832e7396b3ae3e734768f0453caf4a905efd3d2f12858b87f56",
+      "sha256": "f7a7293e8f4c02b62d2dd2c9372d55ab632affbb49a741e06cffe5bf9dab68c2",
       "sourceId": "repository-controls"
     },
     {
       "path": ".github/workflows/public-package.yml",
-      "sha256": "2e40246fc8f81a0aab53a82aa62256990ca533a6b605955effc59ab38210b642",
+      "sha256": "a561224c8030a0cdaf412f3262f18e6fb95a12f726b085e859fe72c82950ed84",
       "sourceId": "repository-controls"
     },
     {
@@ -70,7 +70,7 @@
     },
     {
       "path": "CONTRIBUTING.md",
-      "sha256": "2155593e7f873af89e358ef0fbc50811c5ae09ec8ae15dc3fc1c046499b6eb7c",
+      "sha256": "a12e35796e9be2537cb11c9d0c4fbae0e7745616e82f46c6e6b8347cb05f1eb3",
       "sourceId": "repository-controls"
     },
     {
